@@ -66,6 +66,7 @@ function makePatches(kind) {
 
 const FISH_SRC = ['fish_pearl.png', 'fish_cream.png', 'fish_black.png', 'fish_calico.png', 'fish_gold.png'];
 const FISH_IMGS = FISH_SRC.map(src => { const i = new Image(); i.src = src; return i; });
+const FISH_FRAC = [0.42, 0.42, 0.52, 0.47, 0.42];
 function traceBody(c, L) {
   c.beginPath();
   c.moveTo(0.97 * L, 0.00 * L);
@@ -167,7 +168,8 @@ class Fish {
   }
 
   draw(c, t) {
-    const img = FISH_IMGS[this.palIdx % FISH_IMGS.length];
+    const i = this.palIdx % FISH_IMGS.length;
+    const img = FISH_IMGS[i];
     if (!(img.complete && img.naturalWidth > 0)) return;
     const L = this.size;
     const sc = 0.6 + 0.8 * this.z;
@@ -179,9 +181,23 @@ class Fish {
     if (Math.cos(this.a) < 0) c.scale(1, -1);
     const pulse = (1 + this.eat * 0.4) * (1 + Math.sin(t * 2.2 + this.phase) * 0.015);
     c.scale(sc * pulse, sc * pulse);
-    const w = 3.4 * L;
+
+    // soft body shadow so fish sit in the water, not on it
+    const sg = c.createRadialGradient(0.15 * L, 0.5 * L, 0, 0.15 * L, 0.5 * L, L * 1.1);
+    sg.addColorStop(0, 'rgba(30,40,80,0.22)');
+    sg.addColorStop(1, 'rgba(30,40,80,0)');
+    c.fillStyle = sg;
+    c.beginPath();
+    c.ellipse(0.15 * L, 0.5 * L, L * 1.1, L * 0.45, 0, 0, TAU);
+    c.fill();
+    c.globalAlpha = baseA;
+
+    const f = FISH_FRAC[i];
+    const w = 1.8 * L / f;
     const h = w * img.naturalHeight / img.naturalWidth;
-    c.drawImage(img, -w * 0.55, -h * 0.5, w, h);
+    if (this.z < 0.45) c.filter = 'blur(' + ((0.45 - this.z) * 5).toFixed(1) + 'px)';
+    c.drawImage(img, -(1 - f / 2) * w, -h * 0.5, w, h);
+    c.filter = 'none';
     c.restore();
   }
 }
