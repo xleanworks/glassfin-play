@@ -124,10 +124,17 @@ function makeFishSprite(pal) {
   traceBody(c, L);
   c.stroke();
   c.restore();
-  c.strokeStyle = 'rgba(30,40,60,0.18)';
-  c.lineWidth = L * 0.02;
+  c.strokeStyle = 'rgba(25,32,58,0.35)';
+  c.lineWidth = L * 0.03;
   traceBody(c, L);
   c.stroke();
+  c.strokeStyle = 'rgba(40,52,90,0.10)';
+  c.lineWidth = L * 0.02;
+  for (let i = 0; i < 3; i++) {
+    c.beginPath();
+    c.arc(0.30 * L, 0, L * (0.45 + i * 0.18), -1.2, 1.2);
+    c.stroke();
+  }
   c.fillStyle = 'rgba(255,255,255,0.25)';
   c.beginPath(); c.arc(0.585 * L, -0.215 * L, L * 0.15, 0, TAU); c.fill();
   c.fillStyle = '#f8f5ee';
@@ -272,8 +279,8 @@ class Fish {
       const len = L * (2.35 - layer * 0.45);
       const swayA = wave * (0.26 - layer * 0.06);
       const tg = c.createLinearGradient(bx, by, bx - len, 0);
-      tg.addColorStop(0, 'rgba(' + finRGB + ',' + (0.55 + layer * 0.13) + ')');
-      tg.addColorStop(0.75, 'rgba(' + finRGB + ',' + (0.30 + layer * 0.09) + ')');
+      tg.addColorStop(0, 'rgba(' + finRGB + ',' + (0.62 + layer * 0.12) + ')');
+      tg.addColorStop(0.75, 'rgba(' + finRGB + ',' + (0.36 + layer * 0.09) + ')');
       tg.addColorStop(1, 'rgba(' + finRGB + ',0)');
       c.fillStyle = tg;
       c.beginPath();
@@ -327,8 +334,8 @@ class Fish {
 
 // ---------- world state
 const fish = [];
-const zList = [0.18, 0.32, 0.46, 0.60, 0.76, 0.95];
-const PAL_ORDER = [0, 3, 1, 4, 2, 0];
+const zList = [0.18, 0.32, 0.46, 0.52, 0.60, 0.76, 0.85, 0.95];
+const PAL_ORDER = [0, 3, 1, 4, 2, 0, 1, 3];
 zList.forEach((z, i) => fish.push(new Fish(z, PAL_ORDER[i])));
 
 const pellets = [], crumbs = [], ripples = [], bubbles = [], dust = [];
@@ -364,10 +371,10 @@ function feed() {
 // ---------- water + ambience
 function drawWater(t) {
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#e2e6f6');
-  g.addColorStop(0.35, '#b9bfe6');
-  g.addColorStop(0.75, '#9aa3d6');
-  g.addColorStop(1, '#818bc6');
+  g.addColorStop(0, '#ccd3f4');
+  g.addColorStop(0.35, '#a9b2ea');
+  g.addColorStop(0.75, '#8290dc');
+  g.addColorStop(1, '#6b79cf');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 

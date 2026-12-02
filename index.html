@@ -16,14 +16,14 @@
   @keyframes fade { 0%{opacity:0} 16%{opacity:1} 65%{opacity:1} 100%{opacity:0} }
   #hud { position:fixed; right:12px; bottom:calc(14px + env(safe-area-inset-bottom)); display:flex; gap:10px; }
   #hud button {
-    border:1px solid rgba(255,255,255,0.5); border-radius:999px; padding:0 14px; height:40px; font-size:11px;
-    color:rgba(255,255,255,0.95); font-family:Georgia,serif; letter-spacing:1px;
-    background:rgba(44,56,96,0.38); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+    border:1px solid rgba(255,255,255,0.65); border-radius:999px; padding:0 14px; height:40px; font-size:11px;
+    color:rgba(52,62,110,0.95); font-family:Georgia,serif; letter-spacing:1px;
+    background:rgba(255,255,255,0.25); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
   }
   #clock { position:fixed; top:10px; right:14px; font:12px/1.4 system-ui, sans-serif; color:rgba(255,255,255,0.55); }
   #caption {
     position:fixed; left:0; right:0; bottom:calc(86px + env(safe-area-inset-bottom));
-    text-align:center; font:300 15px/1.4 system-ui, sans-serif; font-style:italic;
+    text-align:center; font:400 16px/1.4 system-ui, sans-serif; font-style:italic;
     letter-spacing:1px; color:rgba(255,255,255,0.96);
     opacity:0; transition:opacity 0.7s ease; pointer-events:none;
     text-shadow:0 1px 12px rgba(28,32,68,0.65);
