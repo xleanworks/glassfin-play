@@ -64,98 +64,8 @@ function makePatches(kind) {
   return list;
 }
 
-function makeFishSprite(pal) {
-  const S = 400, L0 = 150;
-  const cv = document.createElement('canvas');
-  cv.width = S; cv.height = S;
-  const c = cv.getContext('2d');
-  c.translate(S / 2, S / 2);
-  const L = L0;
-  c.fillStyle = pal.fin;
-  c.beginPath();
-  c.moveTo(0.30 * L, -0.74 * L);
-  c.quadraticCurveTo(-0.12 * L, -1.38 * L, -0.50 * L, -0.58 * L);
-  c.quadraticCurveTo(-0.12 * L, -0.80 * L, 0.30 * L, -0.74 * L);
-  c.closePath();
-  c.fill();
-  c.globalAlpha = 0.85;
-  c.beginPath();
-  c.ellipse(0.16 * L, 0.42 * L, L * 0.30, L * 0.14, 0.9, 0, TAU);
-  c.fill();
-  c.globalAlpha = 1;
-  const g = c.createLinearGradient(0, -L, 0, L);
-  g.addColorStop(0, pal.body);
-  g.addColorStop(1, pal.belly);
-  traceBody(c, L);
-  c.fillStyle = g;
-  c.fill();
-  c.save();
-  traceBody(c, L);
-  c.clip();
-  const v1 = c.createRadialGradient(0.30 * L, -0.42 * L, 0, 0.30 * L, -0.42 * L, L * 0.9);
-  v1.addColorStop(0, 'rgba(255,255,255,0.38)');
-  v1.addColorStop(1, 'rgba(255,255,255,0)');
-  c.fillStyle = v1;
-  c.fillRect(-L, -L, 2 * L, 2 * L);
-  const v2 = c.createLinearGradient(0, 0.1 * L, 0, L);
-  v2.addColorStop(0, 'rgba(40,52,90,0)');
-  v2.addColorStop(1, 'rgba(40,52,90,0.20)');
-  c.fillStyle = v2;
-  c.fillRect(-L, -L, 2 * L, 2 * L);
-  const v3 = c.createRadialGradient(0.72 * L, -0.05 * L, 0, 0.72 * L, -0.05 * L, L * 0.45);
-  v3.addColorStop(0, 'rgba(255,255,255,0.22)');
-  v3.addColorStop(1, 'rgba(255,255,255,0)');
-  c.fillStyle = v3;
-  c.fillRect(-L, -L, 2 * L, 2 * L);
-  if (pal.patches) {
-    for (const p of makePatches(pal.patches)) {
-      c.fillStyle = p.col;
-      c.beginPath();
-      c.ellipse(p.x * L, p.y * L, p.rx * L, p.ry * L, p.x, 0, TAU);
-      c.fill();
-    }
-  }
-  c.restore();
-  c.save();
-  traceBody(c, L);
-  c.clip();
-  c.strokeStyle = 'rgba(255,255,255,0.55)';
-  c.lineWidth = L * 0.07;
-  traceBody(c, L);
-  c.stroke();
-  c.restore();
-  c.strokeStyle = 'rgba(25,32,58,0.35)';
-  c.lineWidth = L * 0.03;
-  traceBody(c, L);
-  c.stroke();
-  c.strokeStyle = 'rgba(40,52,90,0.10)';
-  c.lineWidth = L * 0.02;
-  for (let i = 0; i < 3; i++) {
-    c.beginPath();
-    c.arc(0.30 * L, 0, L * (0.45 + i * 0.18), -1.2, 1.2);
-    c.stroke();
-  }
-  c.fillStyle = 'rgba(255,255,255,0.25)';
-  c.beginPath(); c.arc(0.585 * L, -0.215 * L, L * 0.15, 0, TAU); c.fill();
-  c.fillStyle = '#f8f5ee';
-  c.beginPath(); c.arc(0.60 * L, -0.22 * L, L * 0.13, 0, TAU); c.fill();
-  c.fillStyle = pal.eye;
-  c.beginPath(); c.arc(0.615 * L, -0.215 * L, L * 0.085, 0, TAU); c.fill();
-  c.fillStyle = 'rgba(255,255,255,0.95)';
-  c.beginPath(); c.arc(0.645 * L, -0.255 * L, L * 0.028, 0, TAU); c.fill();
-  c.strokeStyle = 'rgba(30,40,60,0.18)';
-  c.lineWidth = L * 0.02;
-  c.beginPath(); c.arc(0.60 * L, -0.22 * L, L * 0.13, 0, TAU); c.stroke();
-  c.fillStyle = 'rgba(235,140,130,0.65)';
-  c.beginPath(); c.ellipse(0.925 * L, 0.115 * L, L * 0.055, L * 0.038, -0.5, 0, TAU); c.fill();
-  c.strokeStyle = 'rgba(30,40,60,0.28)';
-  c.lineWidth = L * 0.018;
-  c.beginPath(); c.moveTo(0.95 * L, 0.06 * L);
-  c.quadraticCurveTo(0.88 * L, 0.17 * L, 0.78 * L, 0.16 * L);
-  c.stroke();
-  return cv;
-}
-const SPRITES = PALETTES.map(makeFishSprite);
+const FISH_SRC = ['fish_pearl.png', 'fish_cream.png', 'fish_black.png', 'fish_calico.png', 'fish_gold.png'];
+const FISH_IMGS = FISH_SRC.map(src => { const i = new Image(); i.src = src; return i; });
 function traceBody(c, L) {
   c.beginPath();
   c.moveTo(0.97 * L, 0.00 * L);
@@ -192,7 +102,7 @@ class Fish {
   constructor(z, palIdx) {
     this.z = z;
     this.pal = PALETTES[palIdx % PALETTES.length];
-    this.sprite = SPRITES[palIdx % SPRITES.length];
+    this.palIdx = palIdx;
     this.patches = this.pal.patches ? makePatches(this.pal.patches) : null;
     this.size = lerp(15, 26, z) * rand(0.85, 1.2);
     this.x = rand(60, Math.max(80, W - 60));
@@ -257,77 +167,21 @@ class Fish {
   }
 
   draw(c, t) {
+    const img = FISH_IMGS[this.palIdx % FISH_IMGS.length];
+    if (!(img.complete && img.naturalWidth > 0)) return;
     const L = this.size;
     const sc = 0.6 + 0.8 * this.z;
     const baseA = 0.66 + 0.34 * this.z;
     c.save();
     c.globalAlpha = baseA;
     c.translate(this.x + Math.sin(t * 1.7 + this.phase) * 2, this.y);
-    c.rotate(this.a);
-    const pulse = 1 + this.eat * 0.4;
+    c.rotate(this.a + Math.sin(t * 2.6 + this.phase) * 0.05);
+    if (Math.cos(this.a) < 0) c.scale(1, -1);
+    const pulse = (1 + this.eat * 0.4) * (1 + Math.sin(t * 2.2 + this.phase) * 0.015);
     c.scale(sc * pulse, sc * pulse);
-
-    const wave = Math.sin(t * 2.6 + this.phase);
-    const fin = this.pal.fin;
-    const finIn = this.pal.finIn;
-    const bx = -0.70 * L, by = 0;
-
-    // veil tail: three gradient fans with ray lines
-    const finRGB = this.pal.finRGB;
-    for (let layer = 0; layer < 3; layer++) {
-      const spread = 1.7 - layer * 0.3;
-      const len = L * (2.35 - layer * 0.45);
-      const swayA = wave * (0.26 - layer * 0.06);
-      const tg = c.createLinearGradient(bx, by, bx - len, 0);
-      tg.addColorStop(0, 'rgba(' + finRGB + ',' + (0.62 + layer * 0.12) + ')');
-      tg.addColorStop(0.75, 'rgba(' + finRGB + ',' + (0.36 + layer * 0.09) + ')');
-      tg.addColorStop(1, 'rgba(' + finRGB + ',0)');
-      c.fillStyle = tg;
-      c.beginPath();
-      c.moveTo(bx, by);
-      const N = 8;
-      for (let i = 0; i <= N; i++) {
-        const f = i / N;
-        const ang = Math.PI + swayA - spread / 2 + spread * f;
-        const ruf = 0.74 + 0.26 * Math.abs(Math.sin(f * Math.PI * 2.7 + t * 1.9 + this.phase + layer * 1.7));
-        const r = len * ruf;
-        c.lineTo(bx + Math.cos(ang) * r, by + Math.sin(ang) * r);
-      }
-      c.closePath();
-      c.globalAlpha = baseA;
-      c.fill();
-      c.strokeStyle = 'rgba(' + finRGB + ',0.5)';
-      c.lineWidth = L * 0.022;
-      for (let i = 1; i < 6; i++) {
-        const f = i / 6;
-        const ang = Math.PI + swayA - spread / 2 + spread * f;
-        c.beginPath();
-        c.moveTo(bx, by);
-        c.quadraticCurveTo(
-          bx + Math.cos(ang + 0.10) * len * 0.55, by + Math.sin(ang + 0.10) * len * 0.55,
-          bx + Math.cos(ang) * len * 0.92, by + Math.sin(ang) * len * 0.92);
-        c.stroke();
-      }
-    }
-    c.globalAlpha = baseA;
-
-    // two long streamers
-    for (let i = 0; i < 2; i++) {
-      const ang = Math.PI + (i === 0 ? 0.42 : -0.42) + wave * 0.12;
-      const wv = Math.sin(t * 2.2 + this.phase + i * 2.4) * L * 0.45;
-      c.fillStyle = fin;
-      c.globalAlpha = baseA * 0.55;
-      ribbon(c, bx, by, ang, L * 2.5, L * 0.09, wv);
-      c.fill();
-    }
-    c.globalAlpha = baseA;
-
-    // body: pre-rendered shaded sprite (dorsal, pectoral, eye, mouth baked in)
-    {
-      const k = L / 150;
-      c.drawImage(this.sprite, -200 * k, -200 * k, 400 * k, 400 * k);
-    }
-
+    const w = 3.4 * L;
+    const h = w * img.naturalHeight / img.naturalWidth;
+    c.drawImage(img, -w * 0.55, -h * 0.5, w, h);
     c.restore();
   }
 }
