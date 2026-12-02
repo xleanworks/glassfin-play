@@ -41,11 +41,11 @@ window.addEventListener('deviceorientation', e => {
 });
 
 const PALETTES = [
-  { body: '#f6f3ec', belly: '#ffffff', fin: 'rgba(250,248,244,0.50)', finIn: 'rgba(255,255,255,0.80)', eye: '#22262f', patches: null },
-  { body: '#f0cfab', belly: '#fbf4e6', fin: 'rgba(246,216,182,0.50)', finIn: 'rgba(252,236,212,0.80)', eye: '#2a2018', patches: null },
-  { body: '#262a33', belly: '#3f4552', fin: 'rgba(150,160,185,0.35)', finIn: 'rgba(175,185,210,0.55)', eye: '#0c0e13', patches: null },
-  { body: '#f6f2e7', belly: '#ffffff', fin: 'rgba(255,238,222,0.50)', finIn: 'rgba(255,248,238,0.80)', eye: '#22262f', patches: 'calico' },
-  { body: '#f2d9b8', belly: '#fbf2e2', fin: 'rgba(244,216,190,0.50)', finIn: 'rgba(250,232,206,0.80)', eye: '#2a2018', patches: 'gold' }
+  { body: '#f6f3ec', belly: '#ffffff', fin: 'rgba(250,248,244,0.50)', finIn: 'rgba(255,255,255,0.80)', finRGB: '250,248,244', eye: '#22262f', patches: null },
+  { body: '#f0cfab', belly: '#fbf4e6', fin: 'rgba(246,216,182,0.50)', finIn: 'rgba(252,236,212,0.80)', finRGB: '246,216,182', eye: '#2a2018', patches: null },
+  { body: '#262a33', belly: '#3f4552', fin: 'rgba(150,160,185,0.35)', finIn: 'rgba(175,185,210,0.55)', finRGB: '150,160,185', eye: '#0c0e13', patches: null },
+  { body: '#f6f2e7', belly: '#ffffff', fin: 'rgba(255,238,222,0.50)', finIn: 'rgba(255,248,238,0.80)', finRGB: '255,238,222', eye: '#22262f', patches: 'calico' },
+  { body: '#f2d9b8', belly: '#fbf2e2', fin: 'rgba(244,216,190,0.50)', finIn: 'rgba(250,232,206,0.80)', finRGB: '244,216,190', eye: '#2a2018', patches: 'gold' }
 ];
 
 function makePatches(kind) {
@@ -66,12 +66,14 @@ function makePatches(kind) {
 
 function traceBody(c, L) {
   c.beginPath();
-  c.moveTo(0.95 * L, 0.05 * L);
-  c.bezierCurveTo(0.92 * L, -0.42 * L, 0.50 * L, -0.95 * L, 0.08 * L, -0.92 * L);
-  c.bezierCurveTo(-0.30 * L, -0.82 * L, -0.52 * L, -0.50 * L, -0.70 * L, -0.22 * L);
-  c.bezierCurveTo(-0.80 * L, -0.06 * L, -0.80 * L, 0.06 * L, -0.70 * L, 0.22 * L);
-  c.bezierCurveTo(-0.52 * L, 0.52 * L, -0.22 * L, 0.74 * L, 0.12 * L, 0.72 * L);
-  c.bezierCurveTo(0.52 * L, 0.68 * L, 0.88 * L, 0.42 * L, 0.95 * L, 0.05 * L);
+  c.moveTo(0.97 * L, 0.00 * L);
+  c.bezierCurveTo(0.97 * L, -0.36 * L, 0.66 * L, -0.72 * L, 0.30 * L, -0.98 * L);
+  c.bezierCurveTo(0.02 * L, -1.06 * L, -0.30 * L, -0.88 * L, -0.52 * L, -0.50 * L);
+  c.bezierCurveTo(-0.62 * L, -0.32 * L, -0.66 * L, -0.20 * L, -0.72 * L, -0.13 * L);
+  c.bezierCurveTo(-0.80 * L, -0.02 * L, -0.80 * L, 0.04 * L, -0.72 * L, 0.13 * L);
+  c.bezierCurveTo(-0.66 * L, 0.24 * L, -0.58 * L, 0.44 * L, -0.36 * L, 0.60 * L);
+  c.bezierCurveTo(-0.10 * L, 0.78 * L, 0.30 * L, 0.76 * L, 0.60 * L, 0.56 * L);
+  c.bezierCurveTo(0.82 * L, 0.42 * L, 0.97 * L, 0.22 * L, 0.97 * L, 0.00 * L);
   c.closePath();
 }
 
@@ -177,25 +179,42 @@ class Fish {
     const finIn = this.pal.finIn;
     const bx = -0.70 * L, by = 0;
 
-    // veil tail: two scalloped fans, sheer outer + brighter inner
-    for (let layer = 0; layer < 2; layer++) {
-      const spread = layer === 0 ? 1.6 : 1.0;
-      const len = layer === 0 ? L * 2.3 : L * 1.55;
-      const swayA = wave * (layer === 0 ? 0.24 : 0.16);
-      c.fillStyle = layer === 0 ? fin : finIn;
+    // veil tail: three gradient fans with ray lines
+    const finRGB = this.pal.finRGB;
+    for (let layer = 0; layer < 3; layer++) {
+      const spread = 1.7 - layer * 0.3;
+      const len = L * (2.35 - layer * 0.45);
+      const swayA = wave * (0.26 - layer * 0.06);
+      const tg = c.createLinearGradient(bx, by, bx - len, 0);
+      tg.addColorStop(0, 'rgba(' + finRGB + ',' + (0.42 + layer * 0.12) + ')');
+      tg.addColorStop(0.75, 'rgba(' + finRGB + ',' + (0.22 + layer * 0.08) + ')');
+      tg.addColorStop(1, 'rgba(' + finRGB + ',0)');
+      c.fillStyle = tg;
       c.beginPath();
       c.moveTo(bx, by);
-      const N = 7;
+      const N = 8;
       for (let i = 0; i <= N; i++) {
         const f = i / N;
         const ang = Math.PI + swayA - spread / 2 + spread * f;
-        const ruf = 0.70 + 0.30 * Math.abs(Math.sin(f * Math.PI * 2.6 + t * 1.9 + this.phase + layer));
+        const ruf = 0.74 + 0.26 * Math.abs(Math.sin(f * Math.PI * 2.7 + t * 1.9 + this.phase + layer * 1.7));
         const r = len * ruf;
         c.lineTo(bx + Math.cos(ang) * r, by + Math.sin(ang) * r);
       }
       c.closePath();
-      c.globalAlpha = baseA * (layer === 0 ? 0.8 : 0.9);
+      c.globalAlpha = baseA;
       c.fill();
+      c.strokeStyle = 'rgba(' + finRGB + ',0.35)';
+      c.lineWidth = L * 0.022;
+      for (let i = 1; i < 6; i++) {
+        const f = i / 6;
+        const ang = Math.PI + swayA - spread / 2 + spread * f;
+        c.beginPath();
+        c.moveTo(bx, by);
+        c.quadraticCurveTo(
+          bx + Math.cos(ang + 0.10) * len * 0.55, by + Math.sin(ang + 0.10) * len * 0.55,
+          bx + Math.cos(ang) * len * 0.92, by + Math.sin(ang) * len * 0.92);
+        c.stroke();
+      }
     }
     c.globalAlpha = baseA;
 
@@ -261,26 +280,39 @@ class Fish {
     }
     c.globalAlpha = baseA;
 
-    // big dark eye with pale ring
+    // big dark eye with pale ring + bulge
+    c.fillStyle = 'rgba(255,255,255,0.25)';
+    c.beginPath();
+    c.arc(0.585 * L, -0.215 * L, L * 0.15, 0, TAU);
+    c.fill();
     c.fillStyle = '#f8f5ee';
     c.beginPath();
-    c.arc(0.60 * L, -0.22 * L, L * 0.115, 0, TAU);
+    c.arc(0.60 * L, -0.22 * L, L * 0.13, 0, TAU);
     c.fill();
     c.fillStyle = this.pal.eye;
     c.beginPath();
-    c.arc(0.615 * L, -0.215 * L, L * 0.075, 0, TAU);
+    c.arc(0.615 * L, -0.215 * L, L * 0.085, 0, TAU);
     c.fill();
     c.fillStyle = 'rgba(255,255,255,0.95)';
     c.beginPath();
-    c.arc(0.64 * L, -0.25 * L, L * 0.024, 0, TAU);
+    c.arc(0.645 * L, -0.255 * L, L * 0.028, 0, TAU);
     c.fill();
+    c.strokeStyle = 'rgba(30,40,60,0.18)';
+    c.lineWidth = L * 0.02;
+    c.beginPath();
+    c.arc(0.60 * L, -0.22 * L, L * 0.13, 0, TAU);
+    c.stroke();
 
     // small mouth
-    c.strokeStyle = 'rgba(30,40,60,0.35)';
-    c.lineWidth = L * 0.025;
+    c.fillStyle = 'rgba(235,140,130,0.65)';
     c.beginPath();
-    c.moveTo(0.94 * L, 0.14 * L);
-    c.quadraticCurveTo(0.88 * L, 0.19 * L, 0.80 * L, 0.18 * L);
+    c.ellipse(0.925 * L, 0.115 * L, L * 0.055, L * 0.038, -0.5, 0, TAU);
+    c.fill();
+    c.strokeStyle = 'rgba(30,40,60,0.28)';
+    c.lineWidth = L * 0.018;
+    c.beginPath();
+    c.moveTo(0.95 * L, 0.06 * L);
+    c.quadraticCurveTo(0.88 * L, 0.17 * L, 0.78 * L, 0.16 * L);
     c.stroke();
 
     c.restore();
@@ -301,8 +333,8 @@ for (let i = 0; i < 34; i++) {
 for (let i = 0; i < 9; i++) {
   petals.push({
     x: rand(0, W), y: rand(0, H), vy: rand(7, 16), vx: rand(-6, 6),
-    rot: rand(0, TAU), vr: rand(-0.8, 0.8), s: rand(3.5, 6),
-    a: rand(0.4, 0.7), sway: rand(0, TAU), front: Math.random() < 0.3
+    rot: rand(0, TAU), vr: rand(-0.8, 0.8), s: rand(3, 9),
+    a: rand(0.25, 0.75), sway: rand(0, TAU), front: Math.random() < 0.3
   });
 }
 for (let i = 0; i < 12; i++) {
@@ -354,6 +386,19 @@ function drawWater(t) {
     ctx.lineTo(rx - 210, H * 0.72);
     ctx.closePath();
     ctx.fill();
+  }
+  ctx.restore();
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 2; i++) {
+    const ph = t * 0.35 + i * 2.1;
+    const cx = W * (0.3 + 0.25 * i) + Math.sin(ph) * W * 0.1;
+    const cg = ctx.createRadialGradient(cx, H * 0.3, 0, cx, H * 0.3, W * 0.35);
+    cg.addColorStop(0, 'rgba(255,255,255,0.06)');
+    cg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = cg;
+    ctx.fillRect(0, 0, W, H);
   }
   ctx.restore();
 
