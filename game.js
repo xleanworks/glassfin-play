@@ -123,11 +123,12 @@ class Fish {
     desired = this.a + wander * dt * 2.2;
 
     // gentle separation so the school spreads across the tank
-    let sx = 0, sy = 0;
+    let sx = 0, sy = 0, axn = 0, ayn = 0, nn = 0;
     for (const o of fish) {
       if (o === this) continue;
       const dx = this.x - o.x, dy = this.y - o.y;
       const d2 = dx * dx + dy * dy;
+      if (d2 < 67600) { axn += Math.cos(o.a); ayn += Math.sin(o.a); nn++; }
       if (d2 < 16900 && d2 > 0.01) {
         const d = Math.sqrt(d2);
         sx += (dx / d) * (130 - d) / 130;
@@ -135,6 +136,7 @@ class Fish {
       }
     }
     if (sx || sy) desired = Math.atan2(Math.sin(desired) + sy * 0.8, Math.cos(desired) + sx * 0.8);
+    else if (nn) desired = Math.atan2(Math.sin(desired) * 0.72 + (ayn / nn) * 0.28, Math.cos(desired) * 0.72 + (axn / nn) * 0.28);
 
     const m = 108;
     let wx = 0, wy = 0, wall = false;
