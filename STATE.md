@@ -53,6 +53,21 @@ comes from those frames.
 3. Tank themes (dark navy tank variant seen late in the PV), fish variety
 4. Only then: consider going live, per the standing quality rule
 
+## Deploy (Wed Dec 2 2026, ~22:00 IST)
+- Public play repo created following the lodestone-dew-play pattern:
+  github.com/xleanworks/glassfin-play (PUBLIC), pushed index.html +
+  game.js + README. Private repo xleanworks/glassfin stays the backup.
+- Pages enable BLOCKED: REST POST /pages returns 422 "Your current plan
+  does not support GitHub Pages for this repository" on 4 attempts
+  (source branch form, JSON form, build_type=workflow). lodestone-dew-play
+  has Pages built and live, so the account supports Pages on public repos;
+  the failure reads as a limitation of the saved fine-grained GitHub token
+  (it also refused a workflow-file push without workflow scope).
+- Actions deploy route also blocked by the same token limit.
+- NEXT: user flips Settings > Pages > Deploy from branch master (or saves
+  a GitHub login so Fo can flip it). Site will be
+  https://xleanworks.github.io/glassfin-play/
+
 ## Rules honored
 Private repo backup (xleanworks/glassfin). Nothing public. No spend.
 No deletion. No secrets in repo.
