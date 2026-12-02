@@ -122,7 +122,21 @@ class Fish {
     const wander = Math.sin(this.n * 0.9) * 0.7 + Math.sin(this.n * 0.31 + 2.0) * 0.5;
     desired = this.a + wander * dt * 2.2;
 
-    const m = 80;
+    // gentle separation so the school spreads across the tank
+    let sx = 0, sy = 0;
+    for (const o of fish) {
+      if (o === this) continue;
+      const dx = this.x - o.x, dy = this.y - o.y;
+      const d2 = dx * dx + dy * dy;
+      if (d2 < 16900 && d2 > 0.01) {
+        const d = Math.sqrt(d2);
+        sx += (dx / d) * (130 - d) / 130;
+        sy += (dy / d) * (130 - d) / 130;
+      }
+    }
+    if (sx || sy) desired = Math.atan2(Math.sin(desired) + sy * 0.8, Math.cos(desired) + sx * 0.8);
+
+    const m = 108;
     let wx = 0, wy = 0, wall = false;
     if (this.x < m) { wx = 1; wall = true; }
     if (this.x > W - m) { wx = -1; wall = true; }
@@ -195,8 +209,15 @@ class Fish {
     const f = FISH_FRAC[i];
     const w = 1.8 * L / f;
     const h = w * img.naturalHeight / img.naturalWidth;
+    const x0 = -(1 - f / 2) * w;
     if (this.z < 0.45) c.filter = 'blur(' + ((0.45 - this.z) * 5).toFixed(1) + 'px)';
-    c.drawImage(img, -(1 - f / 2) * w, -h * 0.5, w, h);
+    const N = 10;
+    const sw = img.naturalWidth / N;
+    for (let k = 0; k < N; k++) {
+      const u = k / N;
+      const bend = Math.sin(t * 3.1 + this.phase + (1 - u) * 3.4) * h * 0.06 * (1 - u * 0.85);
+      c.drawImage(img, k * sw, 0, sw, img.naturalHeight, x0 + u * w, -h * 0.5 + bend, w / N + 1, h);
+    }
     c.filter = 'none';
     c.restore();
   }
