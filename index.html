@@ -20,11 +20,21 @@
     background:rgba(10,50,66,0.42); -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px);
   }
   #clock { position:fixed; top:10px; right:14px; font:12px/1.4 system-ui, sans-serif; color:rgba(255,255,255,0.55); }
+  #caption {
+    position:fixed; left:0; right:0; bottom:calc(86px + env(safe-area-inset-bottom));
+    text-align:center; font:300 15px/1.4 system-ui, sans-serif; font-style:italic;
+    letter-spacing:1px; color:rgba(255,255,255,0.85);
+    opacity:0; transition:opacity 0.7s ease; pointer-events:none;
+    text-shadow:0 1px 10px rgba(40,44,80,0.45);
+  }
+  #caption.show { opacity:1; }
+  #hud button { font-size:11px; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="title">Glassfin</div>
+<div id="caption"></div>
 <div id="hud">
   <button id="btn-feed">feed</button>
   <button id="btn-sound">sound</button>
