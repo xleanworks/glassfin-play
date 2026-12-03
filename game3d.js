@@ -293,7 +293,7 @@ function makeSpineFish(pal) {
   body.frustumCulled = false;
   grp.add(body);
   const eyeGeo = new THREE.SphereGeometry(0.065, 8, 6);
-  const eyeMat = new THREE.MeshPhongMaterial({ color: 0x241a12, shininess: 60, specular: 0x888888 });
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x241a12 });
   const glGeo = new THREE.SphereGeometry(0.018, 6, 5);
   const glMat = new THREE.MeshBasicMaterial({ color: 0xeef2ff });
   for (const sx of [-1, 1]) {
@@ -349,7 +349,7 @@ function makeSpineFish(pal) {
   for (let i = 0; i < NSP; i++) {
     const sF = i / (NSP - 1);
     let env = Math.sin(Math.pow(sF, 0.75) * Math.PI) * 0.86 + 0.1;
-    if (sF < 0.18) env *= 0.45 + (sF / 0.18) * 0.55;
+    if (sF < 0.18) env *= 0.55 + (sF / 0.18) * 0.45;
     if (sF > 0.7) env *= 1 - (sF - 0.7) * 0.6;
     prof.szw.push((0.38 * env + 0.03) * (0.85 + Math.random() * 0.33));
     const hump = Math.exp(-Math.pow((sF - 0.34) / 0.24, 2)) * (0.35 + Math.random() * 0.4);
