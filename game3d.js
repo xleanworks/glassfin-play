@@ -471,7 +471,7 @@ const gravelTex = makeTex(512, 128, (g, w, h) => {
   }
   g.globalAlpha = 1;
 });
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(34, 6), new THREE.MeshBasicMaterial({ map: gravelTex, transparent: true, depthWrite: false }));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(13, 6), new THREE.MeshBasicMaterial({ map: gravelTex, transparent: true, depthWrite: false }));
 floor.position.set(0, -8.2, -13);
 scene.add(floor);
 
