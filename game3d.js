@@ -13,10 +13,10 @@ renderer.setSize(W, H);
 
 const scene = new THREE.Scene();
 const FOGC = new THREE.Color(0x8a93d0);
-scene.fog = new THREE.Fog(0x8a93d0, 15.5, 30);
+scene.fog = new THREE.Fog(0x8a93d0, 14, 34);
 
-const CAMZ = 10;
-const camera = new THREE.PerspectiveCamera(55, W / H, 0.1, 100);
+const CAMZ = 8;
+const camera = new THREE.PerspectiveCamera(68, W / H, 0.1, 100);
 camera.position.set(0, 0, CAMZ);
 camera.lookAt(0, 0, -6);
 
@@ -44,6 +44,27 @@ const backdropTex = makeTex(128, 512, (g, w, h) => {
 const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(34, 60), new THREE.MeshBasicMaterial({ map: backdropTex, fog: false }));
 backdrop.position.set(0, 0, -30);
 scene.add(backdrop);
+
+const midTex = makeTex(256, 512, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h);
+  gr.addColorStop(0, '#b3bcee');
+  gr.addColorStop(1, '#7d8ada');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 26; i++) {
+    const x = Math.random() * w, y = Math.random() * h, r = 8 + Math.random() * 26;
+    const rg = g.createRadialGradient(x, y, 0, x, y, r);
+    rg.addColorStop(0, 'rgba(255,255,255,0.10)');
+    rg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = rg;
+    g.beginPath();
+    g.arc(x, y, r, 0, TAU);
+    g.fill();
+  }
+});
+const midwall = new THREE.Mesh(new THREE.PlaneGeometry(24, 46), new THREE.MeshBasicMaterial({ map: midTex, transparent: true, opacity: 0.5, fog: false, depthWrite: false }));
+midwall.position.set(0, 0, -18);
+scene.add(midwall);
 
 const shaftTex = makeTex(128, 512, (g, w, h) => {
   const gr = g.createLinearGradient(0, 0, 0, h);
@@ -144,7 +165,7 @@ for (let i = 0; i < 8; i++) {
   const sp = new THREE.Sprite(mat);
   sp.center.set(1 - FISH_FRAC[FPAL[i]] / 2, 0.5);
   scene.add(sp);
-  fish.push({ sp, mat, pal: FPAL[i], zBase: FDEPTH[i], z: FDEPTH[i], zT: clamp(FDEPTH[i] + rand(-4, 4), -17, -3.8), zNext: rand(2, 7), x: rand(-4, 4), y: rand(-3.5, 4), a: rand(0, TAU), spd: rand(0.4, 1.0), size: rand(1.0, 2.2), phase: rand(0, TAU), n: rand(0, 10), eat: 0, scare: 0, sized: false });
+  fish.push({ sp, mat, pal: FPAL[i], zBase: FDEPTH[i], z: FDEPTH[i], zT: clamp(FDEPTH[i] + rand(-4, 4), -16.5, -3.5), zNext: rand(2, 7), x: rand(-4, 4), y: rand(-3.5, 4), a: rand(0, TAU), spd: rand(0.4, 1.0), size: rand(1.0, 2.2), phase: rand(0, TAU), n: rand(0, 10), eat: 0, scare: 0, sized: false });
 }
 
 function frustumAt(z) {
@@ -173,7 +194,7 @@ for (let i = 0; i < 3; i++) {
   shafts.push({ m, gl, x0: m.position.x, ph: i * 1.7 });
 }
 
-const MOTES = 90;
+const MOTES = 160;
 const mseed = [];
 for (let i = 0; i < MOTES; i++) {
   mseed.push({ si: i % 3, dx: rand(-1.2, 0.6), y0: rand(0, 19), v: rand(0.15, 0.4), ph: rand(0, TAU) });
@@ -378,10 +399,10 @@ function updFish(f, dt, t) {
   f.y += Math.sin(f.a) * sp * dt;
   f.zNext -= dt;
   if (f.zNext <= 0) {
-    f.zT = clamp(f.zBase + rand(-4, 4), -17, -3.8);
-    f.zNext = rand(4, 9);
+    f.zT = clamp(f.zBase + rand(-4, 4), -16.5, -3.5);
+    f.zNext = rand(3, 7);
   }
-  f.z += clamp(f.zT - f.z, -0.42 * dt, 0.42 * dt);
+  f.z += clamp(f.zT - f.z, -0.6 * dt, 0.6 * dt);
   const dist = CAMZ - f.z;
   const haze = clamp((dist - 13) / 16, 0, 0.8);
   f.mat.color.setRGB(lerp(1, FOGC.r, haze), lerp(1, FOGC.g, haze), lerp(1, FOGC.b, haze));
@@ -392,17 +413,18 @@ function updFish(f, dt, t) {
     if (f.mat.map !== nm) { f.mat.map = nm; f.mat.needsUpdate = true; }
     f.mat.rotation = -f.a;
     if (!f.sized) {
-      const ar = tex.image.width / tex.image.height;
-      f.sp.scale.set(f.size * ar, f.size, 1);
+      f.ar = tex.image.width / tex.image.height;
       f.sized = true;
     }
+    const face = Math.abs(Math.cos(f.a));
+    f.sp.scale.set(f.size * f.ar * (0.55 + 0.45 * face), f.size * (0.8 + 0.2 * face), 1);
   }
   f.sp.position.set(f.x, -f.y, f.z);
 }
 
 function update(dt, t) {
-  const tx = (pointer.active ? pointer.wx * 0.22 : 0) + gyro.gx * 0.9 + Math.sin(t * 0.11) * 0.5;
-  const ty = (pointer.active ? -pointer.sy * 0.16 : 0) + gyro.gy * 0.55 + Math.cos(t * 0.08) * 0.35;
+  const tx = (pointer.active ? pointer.wx * 0.22 : 0) + gyro.gx * 0.9 + Math.sin(t * 0.11) * 0.8;
+  const ty = (pointer.active ? -pointer.sy * 0.16 : 0) + gyro.gy * 0.55 + Math.cos(t * 0.08) * 0.5;
   camera.position.x = lerp(camera.position.x, tx, Math.min(1, dt * 2));
   camera.position.y = lerp(camera.position.y, ty, Math.min(1, dt * 2));
   camera.lookAt(0, 0, -6);
