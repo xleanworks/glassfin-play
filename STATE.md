@@ -71,3 +71,16 @@ comes from those frames.
 ## Rules honored
 Private repo backup (xleanworks/glassfin). Nothing public. No spend.
 No deletion. No secrets in repo.
+
+## Ship (Thu Dec 3 2026, ~13:40 IST)
+- SHIPPED at the user's explicit instruction ("Ship it as well", 13:31 IST)
+  after the WebGL 3D rebuild. Live: https://xleanworks.github.io/glassfin-play/
+  build 9d61765 (v17: fov 68 perspective, camera at z=8, per-frame fish
+  foreshortening on turns, mid-water haze layer, fish swim through depth,
+  gyro tilt + touch parallax).
+- Ship polish: meta description/theme-color/og tags, inline SVG fish favicon.
+- Known remaining asks, PARKED at ship (user superseded the 8/10 bar):
+  per-fish shadow grounding, depth-graded bubble brightness, sprite
+  volumetric feel. Critic 6/10 at ship.
+- Rules honored: private backup (xleanworks/glassfin), no spend, no
+  deletion, no secrets in repos.
