@@ -193,11 +193,12 @@ class Fish {
     const baseA = 0.66 + 0.34 * this.z;
     c.save();
     c.globalAlpha = baseA;
-    c.translate(this.x + Math.sin(t * 1.7 + this.phase) * 2 - cam.x * (1.2 - this.z) * 38, this.y - cam.y * (1.2 - this.z) * 26);
+    c.translate(this.x + Math.sin(t * 1.7 + this.phase) * 2 - cam.x * (0.5 + this.z) * 34, this.y - cam.y * (0.5 + this.z) * 34);
     c.rotate(this.a + Math.sin(t * 2.6 + this.phase) * 0.05);
     if (Math.cos(this.a) < 0) c.scale(1, -1);
     const pulse = (1 + this.eat * 0.4) * (1 + Math.sin(t * 2.2 + this.phase) * 0.015);
-    c.scale(sc * pulse, sc * pulse);
+    const face = Math.abs(Math.cos(this.a));
+    c.scale(sc * pulse * (0.55 + 0.45 * face), sc * pulse);
 
     // soft body shadow so fish sit in the water, not on it
     const sg = c.createRadialGradient(0.15 * L, 0.5 * L, 0, 0.15 * L, 0.5 * L, L * 1.1);
@@ -247,6 +248,10 @@ for (let i = 0; i < 9; i++) {
 }
 for (let i = 0; i < 12; i++) {
   sparkles.push({ x: rand(0, W), y: rand(0, H * 0.7), r: rand(7, 18), a: rand(0.05, 0.14), ph: rand(0, TAU), dp: rand(0.3, 1) });
+}
+const motes = [];
+for (let i = 0; i < 42; i++) {
+  motes.push({ si: i % 3, dx: rand(-150, 50), y: rand(0, H * 0.75), v: rand(4, 10), r: rand(0.7, 1.8), ph: rand(0, TAU), dp: rand(0.5, 1) });
 }
 let bubbleTimer = rand(0.5, 2);
 
@@ -314,6 +319,24 @@ function drawWater(t) {
 
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
+  for (const m of motes) {
+    const sway = Math.sin(t * 0.13 + m.si * 1.7) * 26;
+    const sx0 = W * (0.25 + m.si * 0.28) + sway;
+    const y = (m.y + t * m.v) % (H * 0.78);
+    const x = sx0 + m.dx - y * 0.25 - cam.x * (0.5 + 0.6 * m.dp);
+    const a = 0.16 + 0.14 * Math.sin(t * 1.3 + m.ph);
+    if (a <= 0.03) continue;
+    ctx.globalAlpha = a;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(x, y - cam.y * (0.5 + 0.6 * m.dp), m.r, 0, TAU);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 2; i++) {
     const ph = t * 0.35 + i * 2.1;
     const cx = W * (0.3 + 0.25 * i) + Math.sin(ph) * W * 0.1;
@@ -330,7 +353,7 @@ function drawWater(t) {
   ctx.globalCompositeOperation = 'lighter';
   for (const s of sparkles) {
     const a = s.a * (0.6 + 0.4 * Math.sin(t * 0.8 + s.ph));
-    const ox = tilt.x * 14 * s.dp - cam.x * (0.4 + 0.4 * s.dp), oy = tilt.y * 14 * s.dp - cam.y * (0.4 + 0.4 * s.dp);
+    const ox = tilt.x * 14 * s.dp - cam.x * (0.5 + 0.6 * s.dp), oy = tilt.y * 14 * s.dp - cam.y * (0.5 + 0.6 * s.dp);
     const rg = ctx.createRadialGradient(s.x + ox, s.y + oy, 0, s.x + ox, s.y + oy, s.r);
     rg.addColorStop(0, 'rgba(255,255,255,' + a.toFixed(3) + ')');
     rg.addColorStop(1, 'rgba(255,255,255,0)');
@@ -573,7 +596,7 @@ function render(t) {
   for (const b of bubbles) {
     ctx.globalAlpha = 0.3 * (0.4 + 0.6 * b.z);
     ctx.beginPath();
-    ctx.arc(b.x - cam.x * (1.2 - b.z) * 38, b.y - cam.y * (1.2 - b.z) * 38, b.r * (0.6 + 0.6 * b.z), 0, TAU);
+    ctx.arc(b.x - cam.x * (0.5 + b.z) * 30, b.y - cam.y * (0.5 + b.z) * 30, b.r * (0.6 + 0.6 * b.z), 0, TAU);
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
@@ -587,8 +610,8 @@ function render(t) {
   }
 
   for (const p of petals) {
-    if (p.front) drawPetal(ctx, p, t, tilt.x * 16 - cam.x * 1.4, tilt.y * 16 - cam.y * 1.4);
-    else drawPetal(ctx, p, t, tilt.x * 8 - cam.x * 2.6, tilt.y * 8 - cam.y * 2.6);
+    if (p.front) drawPetal(ctx, p, t, tilt.x * 16 - cam.x * 1.7, tilt.y * 16 - cam.y * 1.7);
+    else drawPetal(ctx, p, t, tilt.x * 8 - cam.x * 0.7, tilt.y * 8 - cam.y * 0.7);
   }
 
   drawVignette();
