@@ -352,7 +352,7 @@ for (let i = 0; i < 8; i++) {
   grp.scale.setScalar(rand(1.0, 2.2) * 0.48);
   scene.add(grp);
   const ud0 = grp.userData;
-  fish.push({ sp: grp, geo: ud0.geo, geoPos: ud0.geo.attributes.position.array, dorsGeo: ud0.dorsGeo, dorsPos: ud0.dorsGeo.attributes.position.array, pal: FPAL[i], zBase: FDEPTH[i], z: FDEPTH[i], zT: clamp(FDEPTH[i] + rand(-4, 4), -16.5, -3.5), zNext: rand(2, 7), x: rand(-4, 4), y: rand(-3.5, 4), a: rand(0, TAU), spd: rand(0.4, 1.0), size: rand(1.0, 2.2), phase: rand(0, TAU), n: rand(0, 10), eat: 0, scare: 0, state: 'glide', sTimer: rand(2, 5), cur: 0.5, turnS: 0, tapSeq: 0, tapDelay: 0, tapHold: 0, tapX: 0, tapY: 0 });
+  fish.push({ sp: grp, prof: ud0.prof, geo: ud0.geo, geoPos: ud0.geo.attributes.position.array, dorsGeo: ud0.dorsGeo, dorsPos: ud0.dorsGeo.attributes.position.array, pal: FPAL[i], zBase: FDEPTH[i], z: FDEPTH[i], zT: clamp(FDEPTH[i] + rand(-4, 4), -16.5, -3.5), zNext: rand(2, 7), x: rand(-4, 4), y: rand(-3.5, 4), a: rand(0, TAU), spd: rand(0.4, 1.0), size: rand(1.0, 2.2), phase: rand(0, TAU), n: rand(0, 10), eat: 0, scare: 0, state: 'glide', sTimer: rand(2, 5), cur: 0.5, turnS: 0, tapSeq: 0, tapDelay: 0, tapHold: 0, tapX: 0, tapY: 0 });
 }
 
 let tapSeq = 0;
