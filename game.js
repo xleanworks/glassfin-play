@@ -66,6 +66,7 @@ function makePatches(kind) {
 
 const FISH_SRC = ['fish_pearl.png', 'fish_cream.png', 'fish_black.png', 'fish_calico.png', 'fish_gold.png'];
 const FISH_IMGS = FISH_SRC.map(src => { const i = new Image(); i.src = src; return i; });
+const FISH_IMGS_FAR = FISH_SRC.map(src => { const im = new Image(); im.src = src.replace('.png', '_far.png'); return im; });
 const FISH_FRAC = [0.42, 0.42, 0.52, 0.47, 0.42];
 function traceBody(c, L) {
   c.beginPath();
@@ -185,14 +186,14 @@ class Fish {
 
   draw(c, t) {
     const i = this.palIdx % FISH_IMGS.length;
-    const img = FISH_IMGS[i];
+    const img = this.z < 0.42 ? FISH_IMGS_FAR[i] : FISH_IMGS[i];
     if (!(img.complete && img.naturalWidth > 0)) return;
     const L = this.size;
-    const sc = 0.6 + 0.8 * this.z;
+    const sc = 0.35 + 1.0 * this.z;
     const baseA = 0.66 + 0.34 * this.z;
     c.save();
     c.globalAlpha = baseA;
-    c.translate(this.x + Math.sin(t * 1.7 + this.phase) * 2, this.y);
+    c.translate(this.x + Math.sin(t * 1.7 + this.phase) * 2 - cam.x * (1.2 - this.z) * 26, this.y - cam.y * (1.2 - this.z) * 26);
     c.rotate(this.a + Math.sin(t * 2.6 + this.phase) * 0.05);
     if (Math.cos(this.a) < 0) c.scale(1, -1);
     const pulse = (1 + this.eat * 0.4) * (1 + Math.sin(t * 2.2 + this.phase) * 0.015);
@@ -200,11 +201,11 @@ class Fish {
 
     // soft body shadow so fish sit in the water, not on it
     const sg = c.createRadialGradient(0.15 * L, 0.5 * L, 0, 0.15 * L, 0.5 * L, L * 1.1);
-    sg.addColorStop(0, 'rgba(30,40,80,0.22)');
+    sg.addColorStop(0, 'rgba(30,40,80,0.15)');
     sg.addColorStop(1, 'rgba(30,40,80,0)');
     c.fillStyle = sg;
     c.beginPath();
-    c.ellipse(0.15 * L, 0.5 * L, L * 1.1, L * 0.45, 0, 0, TAU);
+    c.ellipse(0.15 * L, 0.5 * L, L * 0.95, L * 0.4, 0, 0, TAU);
     c.fill();
     c.globalAlpha = baseA;
 
@@ -212,7 +213,7 @@ class Fish {
     const w = 1.8 * L / f;
     const h = w * img.naturalHeight / img.naturalWidth;
     const x0 = -(1 - f / 2) * w;
-    if (this.z < 0.45) c.filter = 'blur(' + ((0.45 - this.z) * 5).toFixed(1) + 'px)';
+    if (this.z < 0.5) c.filter = 'blur(' + ((0.5 - this.z) * 6).toFixed(1) + 'px)';
     const N = 10;
     const sw = img.naturalWidth / N;
     for (let k = 0; k < N; k++) {
@@ -227,9 +228,10 @@ class Fish {
 
 // ---------- world state
 const fish = [];
-const zList = [0.18, 0.32, 0.46, 0.52, 0.60, 0.76, 0.85, 0.95];
+const zList = [0.12, 0.24, 0.38, 0.50, 0.62, 0.76, 0.87, 0.98];
 const PAL_ORDER = [0, 3, 1, 4, 2, 0, 1, 3];
 zList.forEach((z, i) => fish.push(new Fish(z, PAL_ORDER[i])));
+const cam = { x: 0, y: 0 };
 
 const pellets = [], crumbs = [], ripples = [], bubbles = [], dust = [];
 const petals = [], sparkles = [];
@@ -270,6 +272,11 @@ function drawWater(t) {
   g.addColorStop(1, '#6b79cf');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
+  const dg = ctx.createLinearGradient(0, H * 0.7, 0, H);
+  dg.addColorStop(0, 'rgba(28,34,78,0)');
+  dg.addColorStop(1, 'rgba(28,34,78,0.26)');
+  ctx.fillStyle = dg;
+  ctx.fillRect(0, 0, W, H);
 
   const sg = ctx.createLinearGradient(0, 0, 0, 130);
   sg.addColorStop(0, 'rgba(255,255,255,0.38)');
@@ -282,7 +289,7 @@ function drawWater(t) {
   for (let i = 0; i < 3; i++) {
     const rx = W * (0.25 + i * 0.28) + Math.sin(t * 0.2 + i) * 20;
     const rg = ctx.createLinearGradient(rx, 0, rx - 90, H * 0.7);
-    rg.addColorStop(0, 'rgba(255,255,255,0.10)');
+    rg.addColorStop(0, 'rgba(255,255,255,0.07)');
     rg.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = rg;
     ctx.beginPath();
@@ -468,6 +475,10 @@ setInterval(() => {
 // ---------- main loop
 function update(dt, t) {
   for (const f of fish) f.update(dt, t, pellets, pointer);
+  const camTx = pointer.active ? (pointer.x - W / 2) * 0.05 : Math.sin(t * 0.13) * 7;
+  const camTy = pointer.active ? (pointer.y - H / 2) * 0.05 : Math.cos(t * 0.09) * 5;
+  cam.x += (camTx - cam.x) * Math.min(1, dt * 2.5);
+  cam.y += (camTy - cam.y) * Math.min(1, dt * 2.5);
 
   for (let i = pellets.length - 1; i >= 0; i--) {
     const p = pellets[i];
@@ -489,7 +500,7 @@ function update(dt, t) {
   }
   bubbleTimer -= dt;
   if (bubbleTimer <= 0) {
-    bubbles.push({ x: rand(30, W - 30), y: H - rand(0, 50), r: rand(1.2, 2.8), vy: rand(18, 34), wob: rand(0, TAU) });
+    bubbles.push({ x: rand(30, W - 30), y: H - rand(0, 50), r: rand(1.2, 2.8), vy: rand(18, 34), wob: rand(0, TAU), z: rand(0.2, 1) });
     bubbleTimer = rand(1.0, 2.8);
   }
   for (let i = bubbles.length - 1; i >= 0; i--) {
@@ -550,9 +561,9 @@ function render(t) {
 
   ctx.strokeStyle = 'rgba(255,255,255,0.7)';
   for (const b of bubbles) {
-    ctx.globalAlpha = 0.3;
+    ctx.globalAlpha = 0.3 * (0.4 + 0.6 * b.z);
     ctx.beginPath();
-    ctx.arc(b.x, b.y, b.r, 0, TAU);
+    ctx.arc(b.x - cam.x * (1.2 - b.z) * 26, b.y - cam.y * (1.2 - b.z) * 26, b.r * (0.6 + 0.6 * b.z), 0, TAU);
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
