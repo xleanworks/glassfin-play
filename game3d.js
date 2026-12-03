@@ -144,7 +144,7 @@ for (let i = 0; i < 8; i++) {
   const sp = new THREE.Sprite(mat);
   sp.center.set(1 - FISH_FRAC[FPAL[i]] / 2, 0.5);
   scene.add(sp);
-  fish.push({ sp, mat, pal: FPAL[i], zBase: FDEPTH[i], z: FDEPTH[i], zT: FDEPTH[i], zNext: rand(2, 7), x: rand(-2.5, 2.5), y: rand(-1.5, 2), a: rand(0, TAU), spd: rand(0.5, 0.85), size: rand(1.1, 1.7), phase: rand(0, TAU), n: rand(0, 10), eat: 0, scare: 0, sized: false });
+  fish.push({ sp, mat, pal: FPAL[i], zBase: FDEPTH[i], z: FDEPTH[i], zT: clamp(FDEPTH[i] + rand(-4, 4), -17, -3.8), zNext: rand(2, 7), x: rand(-4, 4), y: rand(-3.5, 4), a: rand(0, TAU), spd: rand(0.4, 1.0), size: rand(1.0, 2.2), phase: rand(0, TAU), n: rand(0, 10), eat: 0, scare: 0, sized: false });
 }
 
 function frustumAt(z) {
