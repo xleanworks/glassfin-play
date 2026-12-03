@@ -30,6 +30,7 @@
   }
   #caption.show { opacity:1; }
 
+  #vig { position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse at 50% 42%, rgba(0,0,0,0) 45%, rgba(40,44,80,0.3) 100%); }
 </style>
 </head>
 <body>
@@ -41,6 +42,8 @@
   <button id="btn-sound">sound</button>
 </div>
 <div id="clock"></div>
-<script src="game.js"></script>
+<div id="vig"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="game3d.js"></script>
 </body>
 </html>
