@@ -236,8 +236,8 @@ function finTex(P, alongY) {
   const c = (a) => 'rgba(' + r + ',' + g2 + ',' + b2 + ',' + a + ')';
   return makeTex(64, 64, (g, w, h) => {
     const gr = alongY ? g.createLinearGradient(0, 0, 0, h) : g.createLinearGradient(0, 0, w, 0);
-    if (alongY) { gr.addColorStop(0, c(0.05)); gr.addColorStop(0.4, c(0.7)); gr.addColorStop(1, c(0.95)); }
-    else { gr.addColorStop(0, c(0.95)); gr.addColorStop(0.6, c(0.7)); gr.addColorStop(1, c(0.05)); }
+    if (alongY) { gr.addColorStop(0, c(0.05)); gr.addColorStop(0.4, c(0.8)); gr.addColorStop(1, c(0.95)); }
+    else { gr.addColorStop(0, c(0.95)); gr.addColorStop(0.6, c(0.82)); gr.addColorStop(1, c(0.12)); }
     g.fillStyle = gr;
     g.fillRect(0, 0, w, h);
     g.lineWidth = 2.2;
@@ -450,6 +450,23 @@ for (let i = 0; i < 9; i++) {
   const s = mkSprite(petalTex, sc, z > -5 ? 0.75 : 0.5, false);
   s.position.set(rand(-5, 5), rand(-6, 8), z);
   petalsA.push({ s, vy: rand(0.3, 0.7), rot: rand(0, TAU), vr: rand(-0.6, 0.6), sway: rand(0, TAU) });
+}
+
+const shaftTex = makeTex(64, 256, (g, w, h) => {
+  const gr2 = g.createLinearGradient(0, 0, 0, h);
+  gr2.addColorStop(0, 'rgba(255,244,214,0.55)');
+  gr2.addColorStop(0.7, 'rgba(255,244,214,0.12)');
+  gr2.addColorStop(1, 'rgba(255,244,214,0)');
+  g.fillStyle = gr2;
+  g.fillRect(0, 0, w, h);
+});
+const shafts = [];
+for (let si = 0; si < 5; si++) {
+  const shp = new THREE.Mesh(new THREE.PlaneGeometry(0.7 + Math.random() * 1.2, 16), new THREE.MeshBasicMaterial({ map: shaftTex, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  shp.position.set(rand(-6, 6), 2, rand(-7, -15));
+  shp.rotation.z = rand(-0.25, 0.25);
+  scene.add(shp);
+  shafts.push({ m: shp, ph: rand(0, TAU), bx: shp.position.x });
 }
 
 const bubbles = [];
@@ -791,6 +808,10 @@ function update(dt, t) {
     sp.s.position.x += sp.vx * dt;
     sp.s.position.y += sp.vy * dt;
     sp.s.material.opacity = 0.06 + 0.06 * Math.sin(t * 0.8 + sp.ph);
+  }
+  for (const sh of shafts) {
+    sh.m.position.x = sh.bx + Math.sin(t * 0.12 + sh.ph) * 0.8;
+    sh.m.material.opacity = 0.07 + 0.05 * (0.5 + 0.5 * Math.sin(t * 0.35 + sh.ph));
   }
   for (const p of petalsA) {
     p.s.position.y -= p.vy * dt;
