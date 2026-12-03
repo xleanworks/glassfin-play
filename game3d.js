@@ -348,15 +348,14 @@ function makeSpineFish(pal) {
   const prof = { szw: [], ht: [], hb: [], hu: [] };
   for (let i = 0; i < NSP; i++) {
     const sF = i / (NSP - 1);
-    let env = Math.sin(Math.pow(sF, 0.62) * Math.PI) * 0.8 + 0.12;
-    if (sF < 0.2) env *= 0.42 + (sF / 0.2) * 0.58;
-    if (sF > 0.68) env *= 1 - (sF - 0.68) * 0.75;
-    prof.szw.push((0.4 * env + 0.03) * (0.85 + Math.random() * 0.33));
-    const hump = Math.exp(-Math.pow((sF - 0.35) / 0.21, 2)) * (0.5 + Math.random() * 0.4);
-    const belly = Math.exp(-Math.pow((sF - 0.52) / 0.17, 2)) * 0.22;
-    prof.ht.push((0.5 * env + 0.05) * (1 + hump) * (0.85 + Math.random() * 0.3));
-    prof.hb.push((0.5 * env + 0.05) * (0.95 + belly) * (0.85 + Math.random() * 0.3));
-    prof.hu.push(0.03 + hump * 0.1);
+    let env = Math.sin(Math.pow(sF, 0.75) * Math.PI) * 0.86 + 0.1;
+    if (sF < 0.18) env *= 0.55 + (sF / 0.18) * 0.45;
+    if (sF > 0.7) env *= 1 - (sF - 0.7) * 0.6;
+    prof.szw.push((0.38 * env + 0.03) * (0.85 + Math.random() * 0.33));
+    const hump = Math.exp(-Math.pow((sF - 0.34) / 0.24, 2)) * (0.35 + Math.random() * 0.4);
+    prof.ht.push((0.46 * env + 0.05) * (1 + hump) * (0.85 + Math.random() * 0.3));
+    prof.hb.push((0.46 * env + 0.05) * 0.9 * (0.85 + Math.random() * 0.3));
+    prof.hu.push(0.05 + hump * 0.08);
   }
   grp.userData = { tail, pects, pectBase, geo, dorsGeo, prof };
   return grp;
@@ -472,8 +471,8 @@ const gravelTex = makeTex(512, 128, (g, w, h) => {
   }
   g.globalAlpha = 1;
 });
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(13, 9), new THREE.MeshBasicMaterial({ map: gravelTex, transparent: true, depthWrite: false }));
-floor.position.set(0, -9.7, -13);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(13, 6), new THREE.MeshBasicMaterial({ map: gravelTex, transparent: true, depthWrite: false }));
+floor.position.set(0, -8.2, -13);
 scene.add(floor);
 
 const bubbles = [];
