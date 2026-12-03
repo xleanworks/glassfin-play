@@ -224,10 +224,10 @@ function finTex(P, alongY) {
     else { gr.addColorStop(0, c(0.95)); gr.addColorStop(0.6, c(0.7)); gr.addColorStop(1, c(0.05)); }
     g.fillStyle = gr;
     g.fillRect(0, 0, w, h);
-    g.lineWidth = 1.6;
+    g.lineWidth = 2.2;
     for (let ri = 1; ri < 10; ri++) {
       const tR = ri / 10;
-      const aR = 0.08 + 0.14 * Math.sin(tR * Math.PI);
+      const aR = 0.14 + 0.2 * Math.sin(tR * Math.PI);
       g.strokeStyle = 'rgba(' + Math.round(r * 0.62) + ',' + Math.round(g2 * 0.62) + ',' + Math.round(b2 * 0.62) + ',' + aR.toFixed(3) + ')';
       g.beginPath();
       if (alongY) { g.moveTo(tR * w, 0); g.lineTo(tR * w, h); } else { g.moveTo(0, tR * h); g.lineTo(w, tR * h); }
@@ -276,16 +276,16 @@ function makeSpineFish(pal) {
   const body = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ map: fishSkinTex(P), shininess: 10, specular: 0x161c28, side: THREE.DoubleSide }));
   body.frustumCulled = false;
   grp.add(body);
-  const eyeGeo = new THREE.SphereGeometry(0.08, 8, 6);
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x181420 });
-  const glGeo = new THREE.SphereGeometry(0.024, 6, 5);
+  const eyeGeo = new THREE.SphereGeometry(0.065, 8, 6);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x241a12 });
+  const glGeo = new THREE.SphereGeometry(0.018, 6, 5);
   const glMat = new THREE.MeshBasicMaterial({ color: 0xeef2ff });
   for (const sx of [-1, 1]) {
     const e = new THREE.Mesh(eyeGeo, eyeMat);
-    e.position.set(sx * 0.3, 0.22, 1.32);
+    e.position.set(sx * 0.26, 0.18, 1.24);
     grp.add(e);
     const gl = new THREE.Mesh(glGeo, glMat);
-    gl.position.set(sx * 0.36, 0.28, 1.36);
+    gl.position.set(sx * 0.31, 0.22, 1.28);
     grp.add(gl);
   }
   const tail = new THREE.Group();
@@ -333,6 +333,7 @@ function makeSpineFish(pal) {
   for (let i = 0; i < NSP; i++) {
     const sF = i / (NSP - 1);
     let env = Math.sin(Math.pow(sF, 0.75) * Math.PI) * 0.86 + 0.1;
+    if (sF < 0.18) env *= 0.55 + (sF / 0.18) * 0.45;
     if (sF > 0.7) env *= 1 - (sF - 0.7) * 0.6;
     prof.szw.push((0.38 * env + 0.03) * (0.85 + Math.random() * 0.33));
     const hump = Math.exp(-Math.pow((sF - 0.34) / 0.24, 2)) * (0.35 + Math.random() * 0.4);
@@ -599,12 +600,12 @@ function updFish(f, dt, t) {
       sx2 += (dx / d) * (2.0 / (d + 0.25));
       sy2 += (dy / d) * (2.0 / (d + 0.25));
     }
-    if (d2 < 14) { ax2 += Math.cos(o.a); ay2 += Math.sin(o.a); cx2 += o.x - f.x; cy2 += o.y - f.y; nb++; }
+    if (d2 < 30) { ax2 += Math.cos(o.a); ay2 += Math.sin(o.a); cx2 += o.x - f.x; cy2 += o.y - f.y; nb++; }
   }
   fx += sx2; fy += sy2;
   if (nb > 0) {
-    fx += (ax2 / nb - Math.cos(f.a)) * 0.75 + (cx2 / nb) * 0.1;
-    fy += (ay2 / nb - Math.sin(f.a)) * 0.75 + (cy2 / nb) * 0.1;
+    fx += (ax2 / nb - Math.cos(f.a)) * 0.75 + (cx2 / nb) * 0.28;
+    fy += (ay2 / nb - Math.sin(f.a)) * 0.75 + (cy2 / nb) * 0.28;
   }
   const fr = frustumAt(f.z);
   const mg = 1.5;
