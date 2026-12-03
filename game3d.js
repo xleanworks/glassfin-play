@@ -143,34 +143,38 @@ const PALETTES = [
   { base: ['#faf4e9', '#f2e8d6', '#dcd2c0'], fin: 0xf0c093, spots: [[0.3, 0.42, '#d4693b'], [0.62, 0.6, '#3a3540'], [0.82, 0.34, '#e08a4a'], [0.45, 0.7, '#d4693b']], cap: null },
   { base: ['#fbf3e6', '#f4e9d6', '#e2d4be'], fin: 0xf0a468, spots: [], cap: ['#e07038', 0.85] },
   { base: ['#f8dcae', '#eec88c', '#d5a45e'], fin: 0xe8b060, spots: [], cap: ['#d99a52', 0.5] },
-  { base: ['#4c4650', '#38343c', '#26232a'], fin: 0x8a6a4a, spots: [], cap: null }
+  { base: ['#3c3840', '#2c2930', '#1d1b22'], fin: 0x6e563c, spots: [], cap: null }
 ];
 
 function fanGeo(R, n, spread) {
-  const verts = [0, 0, 0];
+  const verts = [0, 0, 0], uvs = [0, 0.5];
   for (let i = 0; i <= n; i++) {
     const th = -spread + (2 * spread * i) / n;
     verts.push(Math.cos(th) * R, Math.sin(th) * R, 0);
+    uvs.push(1, i / n);
   }
   const idx = [];
   for (let i = 0; i < n; i++) idx.push(0, i + 1, i + 2);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   g.setIndex(idx);
   return g;
 }
 
 function fanScallop(R, n, spread) {
-  const verts = [0, 0, 0];
+  const verts = [0, 0, 0], uvs = [0, 0.5];
   for (let i = 0; i <= n; i++) {
     const th = -spread + (2 * spread * i) / n;
     const rr = R * (1 + 0.2 * Math.sin(3 * th + 0.6));
     verts.push(Math.cos(th) * rr, Math.sin(th) * rr, 0);
+    uvs.push(1, i / n);
   }
   const idx = [];
   for (let i = 0; i < n; i++) idx.push(0, i + 1, i + 2);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   g.setIndex(idx);
   return g;
 }
@@ -196,7 +200,7 @@ function fishSkinTex(P) {
       g.globalAlpha = 0.85;
       g.fillStyle = spt[2];
       g.beginPath();
-      g.ellipse(spt[0] * w, spt[1] * h, 13 + Math.random() * 9, 9 + Math.random() * 7, Math.random() * 3, 0, TAU);
+      g.ellipse(spt[0] * w, spt[1] * h, 16 + Math.random() * 10, 11 + Math.random() * 8, Math.random() * 3, 0, TAU);
       g.fill();
     }
     g.globalAlpha = 0.09;
@@ -207,6 +211,19 @@ function fishSkinTex(P) {
       g.fill();
     }
     g.globalAlpha = 1;
+  });
+}
+
+function finTex(P, alongY) {
+  const hex = '#' + P.fin.toString(16).padStart(6, '0');
+  const r = parseInt(hex.slice(1, 3), 16), g2 = parseInt(hex.slice(3, 5), 16), b2 = parseInt(hex.slice(5, 7), 16);
+  const c = (a) => 'rgba(' + r + ',' + g2 + ',' + b2 + ',' + a + ')';
+  return makeTex(64, 64, (g, w, h) => {
+    const gr = alongY ? g.createLinearGradient(0, 0, 0, h) : g.createLinearGradient(0, 0, w, 0);
+    if (alongY) { gr.addColorStop(0, c(0.05)); gr.addColorStop(0.4, c(0.7)); gr.addColorStop(1, c(0.95)); }
+    else { gr.addColorStop(0, c(0.95)); gr.addColorStop(0.6, c(0.7)); gr.addColorStop(1, c(0.05)); }
+    g.fillStyle = gr;
+    g.fillRect(0, 0, w, h);
   });
 }
 
@@ -254,12 +271,12 @@ function makeSpineFish(pal) {
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('uv', new THREE.BufferAttribute(uvA, 2));
   geo.setIndex(idx);
-  const body = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ map: fishSkinTex(P), shininess: 30, specular: 0x2e3a50, side: THREE.DoubleSide }));
+  const body = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ map: fishSkinTex(P), shininess: 18, specular: 0x222a3a, side: THREE.DoubleSide }));
   body.frustumCulled = false;
   grp.add(body);
-  const eyeGeo = new THREE.SphereGeometry(0.105, 8, 6);
+  const eyeGeo = new THREE.SphereGeometry(0.08, 8, 6);
   const eyeMat = new THREE.MeshBasicMaterial({ color: 0x181420 });
-  const glGeo = new THREE.SphereGeometry(0.032, 6, 5);
+  const glGeo = new THREE.SphereGeometry(0.024, 6, 5);
   const glMat = new THREE.MeshBasicMaterial({ color: 0xeef2ff });
   for (const sx of [-1, 1]) {
     const e = new THREE.Mesh(eyeGeo, eyeMat);
@@ -270,11 +287,11 @@ function makeSpineFish(pal) {
     grp.add(gl);
   }
   const tail = new THREE.Group();
-  const stem = new THREE.Mesh(fanGeo(0.42, 1, 0.22), new THREE.MeshBasicMaterial({ color: P.fin, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }));
+  const stem = new THREE.Mesh(fanGeo(0.42, 1, 0.22), new THREE.MeshBasicMaterial({ map: finTex(P, false), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
   stem.rotation.y = -Math.PI / 2;
   tail.add(stem);
   for (let li = 0; li < 3; li++) {
-    const mF = new THREE.Mesh(fanScallop(1.3 + li * 0.45, 13, 1.0), new THREE.MeshBasicMaterial({ color: P.fin, transparent: true, opacity: 0.75 - li * 0.1, side: THREE.DoubleSide, depthWrite: false }));
+    const mF = new THREE.Mesh(fanScallop(1.3 + li * 0.45, 13, 1.0), new THREE.MeshBasicMaterial({ map: finTex(P, false), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
     mF.userData.li = li;
     tail.add(mF);
   }
@@ -287,13 +304,19 @@ function makeSpineFish(pal) {
   }
   const dorsGeo = new THREE.BufferGeometry();
   dorsGeo.setAttribute('position', new THREE.BufferAttribute(dpos, 3).setUsage(THREE.DynamicDrawUsage));
+  const duv = new Float32Array(NDOR * 2 * 2);
+  for (let k = 0; k < NDOR; k++) {
+    duv[(k * 2) * 2] = k / (NDOR - 1); duv[(k * 2) * 2 + 1] = 0;
+    duv[(k * 2 + 1) * 2] = k / (NDOR - 1); duv[(k * 2 + 1) * 2 + 1] = 1;
+  }
+  dorsGeo.setAttribute('uv', new THREE.BufferAttribute(duv, 2));
   dorsGeo.setIndex(didx);
-  const dors = new THREE.Mesh(dorsGeo, new THREE.MeshBasicMaterial({ color: P.fin, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false }));
+  const dors = new THREE.Mesh(dorsGeo, new THREE.MeshBasicMaterial({ map: finTex(P, true), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
   dors.frustumCulled = false;
   grp.add(dors);
   const pects = [], pectBase = [];
   for (const sx of [-1, 1]) {
-    const p = new THREE.Mesh(fanGeo(0.46, 5, 0.7), new THREE.MeshBasicMaterial({ color: P.fin, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
+    const p = new THREE.Mesh(fanGeo(0.46, 5, 0.7), new THREE.MeshBasicMaterial({ map: finTex(P, false), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
     p.position.set(sx * 0.32, -0.12, 0.9);
     if (sx < 0) p.scale.x = -1;
     p.rotation.y = sx * 0.85;
