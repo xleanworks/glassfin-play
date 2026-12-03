@@ -146,6 +146,20 @@ const PALETTES = [
   { base: ['#f8ddb2', '#efc88e', '#d9a765'], fin: 0xf4cd96, spots: [] }
 ];
 
+function fanGeo(R, n, spread) {
+  const verts = [0, 0, 0];
+  for (let i = 0; i <= n; i++) {
+    const th = -spread + (2 * spread * i) / n;
+    verts.push(Math.cos(th) * R, Math.sin(th) * R, 0);
+  }
+  const idx = [];
+  for (let i = 0; i < n; i++) idx.push(0, i + 1, i + 2);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  g.setIndex(idx);
+  return g;
+}
+
 function fanScallop(R, n, spread) {
   const verts = [0, 0, 0];
   for (let i = 0; i <= n; i++) {
