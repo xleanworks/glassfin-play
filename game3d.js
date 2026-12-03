@@ -237,7 +237,7 @@ function finTex(P, alongY) {
   return makeTex(64, 64, (g, w, h) => {
     const gr = alongY ? g.createLinearGradient(0, 0, 0, h) : g.createLinearGradient(0, 0, w, 0);
     if (alongY) { gr.addColorStop(0, c(0.05)); gr.addColorStop(0.4, c(0.8)); gr.addColorStop(1, c(0.95)); }
-    else { gr.addColorStop(0, c(0.95)); gr.addColorStop(0.6, c(0.82)); gr.addColorStop(1, c(0.12)); }
+    else { gr.addColorStop(0, c(0.95)); gr.addColorStop(0.55, c(0.8)); gr.addColorStop(1, c(0.25)); }
     g.fillStyle = gr;
     g.fillRect(0, 0, w, h);
     g.lineWidth = 2.2;
@@ -416,7 +416,7 @@ function worldAt(nx, ny, planeZ) {
 // ---------- ambient layers
 const shafts = [];
 for (let i = 0; i < 5; i++) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 16), new THREE.MeshBasicMaterial({ map: shaftTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: 0.2 }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 16), new THREE.MeshBasicMaterial({ map: shaftTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: 0.28 }));
   m.position.set(-6.2 + i * 3.1, 6.5, -9 - (i % 3) * 2.5);
   m.rotation.z = -0.42;
   scene.add(m);
@@ -772,7 +772,7 @@ function update(dt, t) {
   for (const sh of shafts) {
     const sway = Math.sin(t * 0.13 + sh.ph) * 0.7;
     sh.m.position.x = sh.x0 + sway;
-    sh.m.material.opacity = 0.11 + 0.05 * Math.sin(t * 0.4 + sh.ph * 2);
+    sh.m.material.opacity = 0.26 + 0.08 * Math.sin(t * 0.4 + sh.ph * 2);
     sh.gl.position.x = sh.x0 + sway;
   }
   const pa = mgeo.attributes.position;
