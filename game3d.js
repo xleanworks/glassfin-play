@@ -224,11 +224,20 @@ function finTex(P, alongY) {
     else { gr.addColorStop(0, c(0.95)); gr.addColorStop(0.6, c(0.7)); gr.addColorStop(1, c(0.05)); }
     g.fillStyle = gr;
     g.fillRect(0, 0, w, h);
+    g.lineWidth = 1.6;
+    for (let ri = 1; ri < 10; ri++) {
+      const tR = ri / 10;
+      const aR = 0.08 + 0.14 * Math.sin(tR * Math.PI);
+      g.strokeStyle = 'rgba(' + Math.round(r * 0.62) + ',' + Math.round(g2 * 0.62) + ',' + Math.round(b2 * 0.62) + ',' + aR.toFixed(3) + ')';
+      g.beginPath();
+      if (alongY) { g.moveTo(tR * w, 0); g.lineTo(tR * w, h); } else { g.moveTo(0, tR * h); g.lineTo(w, tR * h); }
+      g.stroke();
+    }
   });
 }
 
 // spine profile: rings run head (z +1.8) to tail base (z -1.6); widths/heights are per-fish
-const NSP = 10, RSEG = 10, NDOR = 6;
+const NSP = 10, RSEG = 12, NDOR = 6;
 const SZZ = [], DORSI = [], DORSH = [];
 for (let i = 0; i < NSP; i++) {
   SZZ.push(1.8 - (i / (NSP - 1)) * 3.4);
@@ -286,6 +295,8 @@ function makeSpineFish(pal) {
   for (let li = 0; li < 3; li++) {
     const mF = new THREE.Mesh(fanScallop(1.3 + li * 0.45, 13, 1.0), new THREE.MeshBasicMaterial({ map: finTex(P, false), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
     mF.userData.li = li;
+    mF.position.z = (li - 1) * 0.09;
+    mF.rotation.x = (li - 1) * 0.18;
     tail.add(mF);
   }
   grp.add(tail);
@@ -321,7 +332,8 @@ function makeSpineFish(pal) {
   const prof = { szw: [], ht: [], hb: [], hu: [] };
   for (let i = 0; i < NSP; i++) {
     const sF = i / (NSP - 1);
-    const env = Math.sin(Math.pow(sF, 0.75) * Math.PI) * 0.86 + 0.1;
+    let env = Math.sin(Math.pow(sF, 0.75) * Math.PI) * 0.86 + 0.1;
+    if (sF > 0.7) env *= 1 - (sF - 0.7) * 0.6;
     prof.szw.push((0.38 * env + 0.03) * (0.85 + Math.random() * 0.33));
     const hump = Math.exp(-Math.pow((sF - 0.34) / 0.24, 2)) * (0.35 + Math.random() * 0.4);
     prof.ht.push((0.46 * env + 0.05) * (1 + hump) * (0.85 + Math.random() * 0.3));
@@ -582,10 +594,10 @@ function updFish(f, dt, t) {
   for (const o of fish) {
     if (o === f) continue;
     const dx = f.x - o.x, dy = f.y - o.y, d2 = dx * dx + dy * dy;
-    if (d2 < 2.9 && d2 > 1e-6) {
+    if (d2 < 4.0 && d2 > 1e-6) {
       const d = Math.sqrt(d2);
-      sx2 += (dx / d) * (1.7 / (d + 0.25));
-      sy2 += (dy / d) * (1.7 / (d + 0.25));
+      sx2 += (dx / d) * (2.0 / (d + 0.25));
+      sy2 += (dy / d) * (2.0 / (d + 0.25));
     }
     if (d2 < 14) { ax2 += Math.cos(o.a); ay2 += Math.sin(o.a); cx2 += o.x - f.x; cy2 += o.y - f.y; nb++; }
   }
