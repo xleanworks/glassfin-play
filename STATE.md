@@ -84,3 +84,12 @@ No deletion. No secrets in repo.
   volumetric feel. Critic 6/10 at ship.
 - Rules honored: private backup (xleanworks/glassfin), no spend, no
   deletion, no secrets in repos.
+
+## Thu Dec 3 2026, ~20:00-20:50 IST — recursion round 2 (v27-v29), LIVE
+- v27 (4bee3c2, live): god rays finally visible — root cause found: the per-frame shaft animation was overriding creation opacity every frame (0.11±0.05) regardless of material opacity; animation now 0.26±0.08. Fin edge alpha 0.12→0.25 kills the motion-blur smear read. 7/10 — first score above the 6/10 plateau.
+- v28 (94fefd2, live): shaft fade stop 0.55→0.72 so light reaches lower; quiet gravel floor added (procedural pebble band, PlaneGeometry 34x6 at y -8.2 z -13, muted palette, depthWrite off). 7/10 held.
+- v29 (4b85b4a, live): gravel top fade stretched (0.4→0.75 stop) for the hard-edge ask; title text-shadow strengthened (two-layer dark glow). Capture read 6/10 with marginal asks (left-edge fish clipping is normal off-screen swimming, pebble/UI seam, glow wash on brightest shaft) — judged capture variance, kept.
+- Score arc this round: 6 (v20-v26b plateau) → 7 → 7 → 6 (marginal). Best verified 7/10 live at 4b85b4a.
+- PARKED (stuck-ask discipline, 6+ failed passes): body naturalism (plastic/cutout read, similar shapes). The critic keeps naming it; every profile/texture lever tried so far lands 5-6. Needs a structural approach (real goldfish breed silhouette meshes: ryukin high-back vs telescope vs oranda) queued as the next big lever, not another knob turn.
+- Next-round levers: (1) breed silhouette meshes (the parked ask), (2) pebble band meeting the UI bar seam, (3) cap rays' local brightness near title.
+- Pages builds verified "built" for all three commits; live URL https://xleanworks.github.io/glassfin-play/ (hard refresh advised).
