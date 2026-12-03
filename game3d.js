@@ -377,7 +377,8 @@ function updFish(f, dt, t) {
   f.mat.opacity = 1 - haze * 0.3;
   const tex = FISH_TEX[f.pal];
   if (tex) {
-    f.mat.map = Math.cos(f.a) < 0 ? FISH_FLIP[f.pal] : tex;
+    const nm = Math.cos(f.a) < 0 ? FISH_FLIP[f.pal] : tex;
+    if (f.mat.map !== nm) { f.mat.map = nm; f.mat.needsUpdate = true; }
     f.mat.rotation = -f.a;
     if (!f.sized) {
       const ar = tex.image.width / tex.image.height;
