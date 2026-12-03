@@ -459,11 +459,11 @@ const gravelTex = makeTex(512, 128, (g, w, h) => {
   gr3.addColorStop(1, 'rgba(34,44,58,1)');
   g.fillStyle = gr3;
   g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 420; i++) {
+  for (let i = 0; i < 340; i++) {
     const x = Math.random() * w, y = h * (0.45 + Math.random() * 0.55);
-    const rr = 2.5 + Math.random() * 5.5;
+    const rr = 1.5 + Math.random() * 9;
     const hue = ['#6b6257', '#7a6a55', '#5d5d66', '#8a7a63', '#4e5a5c'][Math.floor(Math.random() * 5)];
-    g.globalAlpha = 0.5 + Math.random() * 0.4;
+    g.globalAlpha = 0.35 + Math.random() * 0.6;
     g.fillStyle = hue;
     g.beginPath();
     g.ellipse(x, y, rr, rr * (0.6 + Math.random() * 0.3), Math.random() * 3, 0, TAU);
@@ -782,7 +782,7 @@ function update(dt, t) {
     const z = rand(-4, -14);
     const n = 1 + (Math.random() < 0.4 ? 1 : 0) + (Math.random() < 0.2 ? 1 : 0);
     for (let k = 0; k < n; k++) {
-      const s = mkSprite(bubbleTex, rand(0.06, 0.3) * (CAMZ - z) / 14, rand(0.3, 0.7), false);
+      const s = mkSprite(bubbleTex, rand(0.09, 0.42) * (CAMZ - z) / 14, rand(0.4, 0.75), false);
       s.position.set(rand(-4, 4), -8, z + rand(-0.8, 0.8));
       bubbles.push({ s, y: -8, vy: rand(0.2, 0.55), wob: rand(0, TAU), z: s.position.z });
     }
