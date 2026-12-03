@@ -193,7 +193,7 @@ class Fish {
     const baseA = 0.66 + 0.34 * this.z;
     c.save();
     c.globalAlpha = baseA;
-    c.translate(this.x + Math.sin(t * 1.7 + this.phase) * 2 - cam.x * (1.2 - this.z) * 26, this.y - cam.y * (1.2 - this.z) * 26);
+    c.translate(this.x + Math.sin(t * 1.7 + this.phase) * 2 - cam.x * (1.2 - this.z) * 38, this.y - cam.y * (1.2 - this.z) * 26);
     c.rotate(this.a + Math.sin(t * 2.6 + this.phase) * 0.05);
     if (Math.cos(this.a) < 0) c.scale(1, -1);
     const pulse = (1 + this.eat * 0.4) * (1 + Math.sin(t * 2.2 + this.phase) * 0.015);
@@ -287,18 +287,28 @@ function drawWater(t) {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 3; i++) {
-    const rx = W * (0.25 + i * 0.28) + Math.sin(t * 0.2 + i) * 20;
-    const rg = ctx.createLinearGradient(rx, 0, rx - 90, H * 0.7);
-    rg.addColorStop(0, 'rgba(255,255,255,0.07)');
-    rg.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = rg;
-    ctx.beginPath();
-    ctx.moveTo(rx - 26, 0);
-    ctx.lineTo(rx + 26, 0);
-    ctx.lineTo(rx - 130, H * 0.72);
-    ctx.lineTo(rx - 210, H * 0.72);
-    ctx.closePath();
-    ctx.fill();
+    const sway = Math.sin(t * 0.13 + i * 1.7) * 26;
+    const rx = W * (0.25 + i * 0.28) + sway;
+    const pulse = 0.75 + 0.25 * Math.sin(t * 0.4 + i * 2.2);
+    const layers = [[150, 0.028], [96, 0.034], [52, 0.05], [24, 0.055]];
+    for (const [wTop, aTop] of layers) {
+      const rg = ctx.createLinearGradient(rx, 0, rx - wTop * 1.6, H * 0.72);
+      rg.addColorStop(0, 'rgba(255,255,255,' + (aTop * pulse).toFixed(3) + ')');
+      rg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.moveTo(rx - wTop, 0);
+      ctx.lineTo(rx + wTop, 0);
+      ctx.lineTo(rx - wTop * 2.2, H * 0.72);
+      ctx.lineTo(rx - wTop * 3.6, H * 0.72);
+      ctx.closePath();
+      ctx.fill();
+    }
+    const og = ctx.createRadialGradient(rx, 0, 0, rx, 0, W * 0.3);
+    og.addColorStop(0, 'rgba(255,255,255,' + (0.10 * pulse).toFixed(3) + ')');
+    og.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = og;
+    ctx.fillRect(0, 0, W, H * 0.5);
   }
   ctx.restore();
 
@@ -320,7 +330,7 @@ function drawWater(t) {
   ctx.globalCompositeOperation = 'lighter';
   for (const s of sparkles) {
     const a = s.a * (0.6 + 0.4 * Math.sin(t * 0.8 + s.ph));
-    const ox = tilt.x * 14 * s.dp, oy = tilt.y * 14 * s.dp;
+    const ox = tilt.x * 14 * s.dp - cam.x * (0.4 + 0.4 * s.dp), oy = tilt.y * 14 * s.dp - cam.y * (0.4 + 0.4 * s.dp);
     const rg = ctx.createRadialGradient(s.x + ox, s.y + oy, 0, s.x + ox, s.y + oy, s.r);
     rg.addColorStop(0, 'rgba(255,255,255,' + a.toFixed(3) + ')');
     rg.addColorStop(1, 'rgba(255,255,255,0)');
@@ -475,8 +485,8 @@ setInterval(() => {
 // ---------- main loop
 function update(dt, t) {
   for (const f of fish) f.update(dt, t, pellets, pointer);
-  const camTx = pointer.active ? (pointer.x - W / 2) * 0.05 : Math.sin(t * 0.13) * 7;
-  const camTy = pointer.active ? (pointer.y - H / 2) * 0.05 : Math.cos(t * 0.09) * 5;
+  const camTx = pointer.active ? (pointer.x - W / 2) * 0.07 : Math.sin(t * 0.11) * 15;
+  const camTy = pointer.active ? (pointer.y - H / 2) * 0.07 : Math.cos(t * 0.08) * 11;
   cam.x += (camTx - cam.x) * Math.min(1, dt * 2.5);
   cam.y += (camTy - cam.y) * Math.min(1, dt * 2.5);
 
@@ -563,7 +573,7 @@ function render(t) {
   for (const b of bubbles) {
     ctx.globalAlpha = 0.3 * (0.4 + 0.6 * b.z);
     ctx.beginPath();
-    ctx.arc(b.x - cam.x * (1.2 - b.z) * 26, b.y - cam.y * (1.2 - b.z) * 26, b.r * (0.6 + 0.6 * b.z), 0, TAU);
+    ctx.arc(b.x - cam.x * (1.2 - b.z) * 38, b.y - cam.y * (1.2 - b.z) * 38, b.r * (0.6 + 0.6 * b.z), 0, TAU);
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
@@ -577,7 +587,8 @@ function render(t) {
   }
 
   for (const p of petals) {
-    if (p.front) drawPetal(ctx, p, t, tilt.x * 16, tilt.y * 16);
+    if (p.front) drawPetal(ctx, p, t, tilt.x * 16 - cam.x * 1.4, tilt.y * 16 - cam.y * 1.4);
+    else drawPetal(ctx, p, t, tilt.x * 8 - cam.x * 2.6, tilt.y * 8 - cam.y * 2.6);
   }
 
   drawVignette();
