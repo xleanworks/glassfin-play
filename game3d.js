@@ -137,7 +137,7 @@ const pelletTex = makeTex(32, 32, (g) => {
   g.fill();
 });
 
-// ---------- fish are real geometry now: sculpted body, veil fans, fins
+// ---------- fish: procedural spine + skin, no pngs
 const PALETTES = [
   { base: ['#fbf4e8', '#ece0cf', '#cfc4b2'], fin: 0xf0e4d4, spots: [] },
   { base: ['#f3e0c2', '#e6cba6', '#c6a97f'], fin: 0xecd2ac, spots: [] },
@@ -186,23 +186,52 @@ function fishSkinTex(P) {
   });
 }
 
-function makeFishMesh(pal) {
+// spine profile: rings run head (z +1.7) to tail base (z -1.3)
+const NSP = 10, RSEG = 10, NDOR = 6;
+const SZZ = [], SZW = [], HT = [], HB = [], HU = [], DORSI = [], DORSH = [];
+for (let i = 0; i < NSP; i++) {
+  const sF = i / (NSP - 1);
+  SZZ.push(1.7 - sF * 3.0);
+  const env = Math.sin(Math.pow(sF, 0.75) * Math.PI) * 0.86 + 0.1;
+  SZW.push(0.5 * env + 0.03);
+  const hump = Math.exp(-Math.pow((sF - 0.34) / 0.24, 2)) * 0.55;
+  HT.push((0.55 * env + 0.05) * (1 + hump));
+  HB.push((0.55 * env + 0.05) * 0.9);
+  HU.push(0.05 + hump * 0.08);
+}
+for (let k = 0; k < NDOR; k++) {
+  const sF = 0.26 + k * 0.072;
+  DORSI.push(Math.round(sF * (NSP - 1)));
+  DORSH.push(0.16 + Math.sin(((k + 0.5) / NDOR) * Math.PI) * 0.42);
+}
+
+function makeSpineFish(pal) {
   const P = PALETTES[pal];
   const grp = new THREE.Group();
-  const geo = new THREE.SphereGeometry(1, 20, 14);
-  const pos = geo.attributes.position;
-  for (let vi = 0; vi < pos.count; vi++) {
-    let x = pos.getX(vi) * 0.55, y = pos.getY(vi) * 0.92, z = pos.getZ(vi) * 1.65;
-    const hw = Math.exp(-Math.pow((z - 0.1) / 0.45, 2));
-    y *= y > 0 ? 1 + 0.8 * hw : 1 + 0.08 * hw;
-    const sn = Math.max(0, (z - 0.6) / 0.9);
-    y *= 1 - 0.45 * sn * sn; x *= 1 - 0.5 * sn * sn;
-    const tt = Math.max(0, (-z - 0.35) / 1.0);
-    y *= 1 - 0.72 * tt; x *= 1 - 0.62 * tt;
-    pos.setXYZ(vi, x, y, z);
+  const NV = NSP * (RSEG + 1);
+  const pos = new Float32Array(NV * 3);
+  const uvA = new Float32Array(NV * 2);
+  const idx = [];
+  for (let i = 0; i < NSP; i++) {
+    for (let j = 0; j <= RSEG; j++) {
+      const k = i * (RSEG + 1) + j;
+      const th = (j / RSEG) * TAU;
+      uvA[k * 2] = i / (NSP - 1);
+      uvA[k * 2 + 1] = (Math.sin(th) + 1) / 2;
+    }
   }
-  geo.computeVertexNormals();
-  const body = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ map: fishSkinTex(P), shininess: 26, specular: 0x2e3a50 }));
+  for (let i = 0; i < NSP - 1; i++) {
+    for (let j = 0; j < RSEG; j++) {
+      const a = i * (RSEG + 1) + j, b = a + 1, c = a + RSEG + 1, d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvA, 2));
+  geo.setIndex(idx);
+  const body = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ map: fishSkinTex(P), shininess: 30, specular: 0x2e3a50, side: THREE.DoubleSide }));
+  body.frustumCulled = false;
   grp.add(body);
   const eyeGeo = new THREE.SphereGeometry(0.105, 8, 6);
   const eyeMat = new THREE.MeshBasicMaterial({ color: 0x181420 });
@@ -210,28 +239,35 @@ function makeFishMesh(pal) {
   const glMat = new THREE.MeshBasicMaterial({ color: 0xeef2ff });
   for (const sx of [-1, 1]) {
     const e = new THREE.Mesh(eyeGeo, eyeMat);
-    e.position.set(sx * 0.3, 0.2, 0.98);
+    e.position.set(sx * 0.3, 0.22, 1.32);
     grp.add(e);
     const gl = new THREE.Mesh(glGeo, glMat);
-    gl.position.set(sx * 0.36, 0.26, 1.03);
+    gl.position.set(sx * 0.36, 0.28, 1.36);
     grp.add(gl);
   }
   const tail = new THREE.Group();
-  tail.position.set(0, 0, -1.15);
   for (let li = 0; li < 3; li++) {
-    const mF = new THREE.Mesh(fanGeo(1.05 + li * 0.38, 9, 0.95), new THREE.MeshBasicMaterial({ color: P.fin, transparent: true, opacity: 0.62 - li * 0.12, side: THREE.DoubleSide, depthWrite: false }));
+    const mF = new THREE.Mesh(fanGeo(1.0 + li * 0.36, 9, 1.0), new THREE.MeshBasicMaterial({ color: P.fin, transparent: true, opacity: 0.62 - li * 0.12, side: THREE.DoubleSide, depthWrite: false }));
     mF.userData.li = li;
     tail.add(mF);
   }
   grp.add(tail);
-  const dors = new THREE.Mesh(fanGeoUp(0.6, 5, 0.6), new THREE.MeshBasicMaterial({ color: P.fin, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
-  dors.position.set(0, 0.5, 0.05);
-  dors.material.opacity = 0.65;
+  const dpos = new Float32Array(NDOR * 2 * 3);
+  const didx = [];
+  for (let k = 0; k < NDOR - 1; k++) {
+    const a = k * 2, b = a + 1, c = a + 2, d = a + 3;
+    didx.push(a, c, b, b, c, d);
+  }
+  const dorsGeo = new THREE.BufferGeometry();
+  dorsGeo.setAttribute('position', new THREE.BufferAttribute(dpos, 3).setUsage(THREE.DynamicDrawUsage));
+  dorsGeo.setIndex(didx);
+  const dors = new THREE.Mesh(dorsGeo, new THREE.MeshBasicMaterial({ color: P.fin, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false }));
+  dors.frustumCulled = false;
   grp.add(dors);
   const pects = [], pectBase = [];
   for (const sx of [-1, 1]) {
-    const p = new THREE.Mesh(fanGeo(0.48, 5, 0.7), new THREE.MeshBasicMaterial({ color: P.fin, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false }));
-    p.position.set(sx * 0.36, -0.12, 0.5);
+    const p = new THREE.Mesh(fanGeo(0.46, 5, 0.7), new THREE.MeshBasicMaterial({ color: P.fin, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
+    p.position.set(sx * 0.32, -0.12, 0.9);
     if (sx < 0) p.scale.x = -1;
     p.rotation.y = sx * 0.85;
     p.rotation.z = -0.5;
@@ -239,23 +275,10 @@ function makeFishMesh(pal) {
     grp.add(p);
     pects.push(p);
   }
-  grp.userData = { tail, dors, pects, pectBase };
+  grp.userData = { tail, pects, pectBase, geo, dorsGeo };
   return grp;
 }
 
-function fanGeoUp(R, n, spread) {
-  const verts = [0, 0, 0];
-  for (let i = 0; i <= n; i++) {
-    const th = -spread + (2 * spread * i) / n;
-    verts.push(0, Math.cos(th) * R, Math.sin(th) * R * 0.8 - 0.12);
-  }
-  const idx = [];
-  for (let i = 0; i < n; i++) idx.push(0, i + 1, i + 2);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
-  g.setIndex(idx);
-  return g;
-}
 const _dummy = new THREE.Object3D();
 const _tmp = new THREE.Vector3();
 
@@ -272,10 +295,26 @@ const fish = [];
 const FDEPTH = [-4.5, -6.5, -8.5, -10, -12, -13.5, -15, -16.5];
 const FPAL = [0, 3, 1, 4, 2, 0, 1, 3];
 for (let i = 0; i < 8; i++) {
-  const grp = makeFishMesh(FPAL[i]);
+  const grp = makeSpineFish(FPAL[i]);
   grp.scale.setScalar(rand(1.0, 2.2) * 0.42);
   scene.add(grp);
-  fish.push({ sp: grp, pal: FPAL[i], zBase: FDEPTH[i], z: FDEPTH[i], zT: clamp(FDEPTH[i] + rand(-4, 4), -16.5, -3.5), zNext: rand(2, 7), x: rand(-4, 4), y: rand(-3.5, 4), a: rand(0, TAU), spd: rand(0.4, 1.0), size: rand(1.0, 2.2), phase: rand(0, TAU), n: rand(0, 10), eat: 0, scare: 0, pz: undefined });
+  const ud0 = grp.userData;
+  fish.push({ sp: grp, geo: ud0.geo, geoPos: ud0.geo.attributes.position.array, dorsGeo: ud0.dorsGeo, dorsPos: ud0.dorsGeo.attributes.position.array, pal: FPAL[i], zBase: FDEPTH[i], z: FDEPTH[i], zT: clamp(FDEPTH[i] + rand(-4, 4), -16.5, -3.5), zNext: rand(2, 7), x: rand(-4, 4), y: rand(-3.5, 4), a: rand(0, TAU), spd: rand(0.4, 1.0), size: rand(1.0, 2.2), phase: rand(0, TAU), n: rand(0, 10), eat: 0, scare: 0, state: 'glide', sTimer: rand(2, 5), cur: 0.5, turnS: 0, tapSeq: 0, tapDelay: 0, tapHold: 0, tapX: 0, tapY: 0 });
+}
+
+let tapSeq = 0;
+function tapPond(tx, ty) {
+  tapSeq++;
+  for (const f of fish) {
+    const d = Math.hypot(f.x - tx, f.y - ty);
+    if (f.size < 1.35) {
+      f.scare = 1.3;
+    } else {
+      f.tapX = tx; f.tapY = ty;
+      f.tapDelay = d * 0.12 + rand(0, 0.25);
+      f.tapSeq = tapSeq;
+    }
+  }
 }
 
 function frustumAt(z) {
@@ -449,10 +488,7 @@ canvas.addEventListener('pointerdown', (e) => {
   scene.add(m);
   ripples.push({ m, r: 0.5 });
   bloop(320);
-  for (const f of fish) {
-    const d = Math.hypot(f.x - pointer.wx, f.y - pointer.sy);
-    if (d < 2.6) { f.scare = 1.4; }
-  }
+  tapPond(pointer.wx, pointer.sy);
 });
 canvas.addEventListener('pointermove', (e) => {
   const n = ndc(e);
@@ -466,21 +502,61 @@ window.addEventListener('pointercancel', () => { pointer.active = false; });
 // ---------- updates
 function updFish(f, dt, t) {
   f.n += dt;
-  const wander = Math.sin(f.n * 0.9) * 0.7 + Math.sin(f.n * 0.31 + 2.0) * 0.5;
-  let desired = f.a + wander * dt * 2.2;
-  let want = f.spd;
+  if (f.tapSeq && f.tapDelay > 0) {
+    f.tapDelay -= dt;
+    if (f.tapDelay <= 0) { f.state = 'burst'; f.sTimer = 0.8; f.tapHold = 5.5; f.tapSeq = 0; }
+  }
+  f.sTimer -= dt;
+  if (f.sTimer <= 0) {
+    if (f.state === 'glide') {
+      const r = Math.random();
+      if (r < 0.3) { f.state = 'coast'; f.sTimer = rand(1, 2.6); }
+      else if (r < 0.4) { f.state = 'hover'; f.sTimer = rand(0.7, 1.5); }
+      else { f.state = 'glide'; f.sTimer = rand(2, 5); }
+    } else if (f.state === 'burst') {
+      f.state = Math.random() < 0.5 ? 'glide' : 'coast';
+      f.sTimer = rand(1.5, 4);
+    } else {
+      f.state = 'glide';
+      f.sTimer = rand(2, 6);
+    }
+  }
+  const WANT = { glide: f.spd, coast: f.spd * 0.32, hover: 0.05, burst: 2.3, pivot: f.spd * 0.5 };
+  let want = WANT[f.state] || f.spd;
+  let fx = Math.cos(f.a) + Math.sin(f.n * 0.57 + f.phase) * 0.5;
+  let fy = Math.sin(f.a) + Math.cos(f.n * 0.41 + f.phase * 1.7) * 0.5;
+  let sx2 = 0, sy2 = 0, ax2 = 0, ay2 = 0, cx2 = 0, cy2 = 0, nb = 0;
+  for (const o of fish) {
+    if (o === f) continue;
+    const dx = f.x - o.x, dy = f.y - o.y, d2 = dx * dx + dy * dy;
+    if (d2 < 2.9 && d2 > 1e-6) {
+      const d = Math.sqrt(d2);
+      sx2 += (dx / d) * (1.7 / (d + 0.25));
+      sy2 += (dy / d) * (1.7 / (d + 0.25));
+    }
+    if (d2 < 14) { ax2 += Math.cos(o.a); ay2 += Math.sin(o.a); cx2 += o.x - f.x; cy2 += o.y - f.y; nb++; }
+  }
+  fx += sx2; fy += sy2;
+  if (nb > 0) {
+    fx += (ax2 / nb - Math.cos(f.a)) * 0.75 + (cx2 / nb) * 0.1;
+    fy += (ay2 / nb - Math.sin(f.a)) * 0.75 + (cy2 / nb) * 0.1;
+  }
   const fr = frustumAt(f.z);
-  const m = 1.2;
-  let wx = 0, wy = 0, wall = false;
-  if (f.x < -fr.halfW + m) { wx = 1; wall = true; }
-  if (f.x > fr.halfW - m) { wx = -1; wall = true; }
-  if (f.y < -fr.halfH + m) { wy = 1; wall = true; }
-  if (f.y > fr.halfH - m) { wy = -1; wall = true; }
-  if (wall) { desired = Math.atan2(wy, wx); want = f.spd * 1.2; }
+  const mg = 1.5;
+  if (f.x < -fr.halfW + mg) fx += 2.2 * (1 - (f.x + fr.halfW) / mg);
+  if (f.x > fr.halfW - mg) fx -= 2.2 * (1 - (fr.halfW - f.x) / mg);
+  if (f.y < -fr.halfH + mg) fy += 2.2 * (1 - (f.y + fr.halfH) / mg);
+  if (f.y > fr.halfH - mg) fy -= 2.2 * (1 - (fr.halfH - f.y) / mg);
   if (f.scare > 0) {
     f.scare = Math.max(0, f.scare - dt);
-    const dx = f.x - pointer.wx, dy = f.y - pointer.sy;
-    if (Math.hypot(dx, dy) < 3.5) { desired = Math.atan2(dy, dx); want = 2.0; }
+    const dx = f.x - pointer.wx, dy = f.y - pointer.sy, d = Math.hypot(dx, dy) + 1e-4;
+    if (d < 4) { fx += (dx / d) * 3 * (1 - d / 4); fy += (dy / d) * 3 * (1 - d / 4); }
+  }
+  if (f.tapHold > 0) {
+    f.tapHold -= dt;
+    const dx = f.tapX - f.x, dy = f.tapY - f.y, d = Math.hypot(dx, dy) + 1e-4;
+    if (d > 1.1) { fx += (dx / d) * 2.4; fy += (dy / d) * 2.4; }
+    else { fx += (-dy / d) * 1.4; fy += (dx / d) * 1.4; }
   }
   let best = null, bd = 1e9;
   for (const p of pellets) {
@@ -489,8 +565,8 @@ function updFish(f, dt, t) {
     if (d < bd) { bd = d; best = p; }
   }
   if (best && bd < 6) {
-    desired = Math.atan2(best.y - f.y, best.x - f.x);
-    want = 1.1 + bd * 0.08;
+    fx += ((best.x - f.x) / bd) * 2.4; fy += ((best.y - f.y) / bd) * 2.4;
+    want = Math.max(want, 1.2);
     if (bd < 0.7) {
       best.dead = true;
       best.sp.material.opacity = 0;
@@ -500,35 +576,68 @@ function updFish(f, dt, t) {
     }
   }
   if (f.eat > 0) f.eat = Math.max(0, f.eat - dt * 1.6);
-  let da = desired - f.a;
+  const des = Math.atan2(fy, fx);
+  let da = des - f.a;
   while (da > Math.PI) da -= TAU;
   while (da < -Math.PI) da += TAU;
-  f.a += clamp(da, -2.2 * dt, 2.2 * dt);
-  const sp = want * (f.eat > 0 ? 0.7 : 1);
-  f.x += Math.cos(f.a) * sp * dt;
-  f.y += Math.sin(f.a) * sp * dt;
+  if (Math.abs(da) > 1.1 && f.state !== 'burst' && f.state !== 'hover') { f.state = 'pivot'; f.sTimer = Math.max(f.sTimer, 0.5); }
+  const rate = f.state === 'burst' || f.state === 'pivot' ? 3.0 : 1.6;
+  const dStep = clamp(da, -rate * dt, rate * dt);
+  f.a += dStep;
+  f.turnS = lerp(f.turnS, dStep / Math.max(dt, 1e-4), Math.min(1, dt * 6));
+  f.cur = lerp(f.cur, want * (f.eat > 0 ? 0.7 : 1), Math.min(1, dt * 2.6));
+  f.x += Math.cos(f.a) * f.cur * dt;
+  f.y += Math.sin(f.a) * f.cur * dt;
   f.zNext -= dt;
   if (f.zNext <= 0) {
     f.zT = clamp(f.zBase + rand(-4, 4), -16.5, -3.5);
     f.zNext = rand(3, 7);
   }
   f.z += clamp(f.zT - f.z, -0.6 * dt, 0.6 * dt);
-  const dz = f.pz === undefined ? 0 : f.z - f.pz;
-  f.pz = f.z;
-  const vx = Math.cos(f.a) * sp, vy = Math.sin(f.a) * sp;
-  const wz = (dz / Math.max(dt, 1e-4)) * 1.3;
-  if (Math.hypot(vx, vy, wz) > 1e-4) {
-    _dummy.position.set(f.x, -f.y, f.z);
-    _tmp.set(_dummy.position.x + vx, _dummy.position.y - vy, _dummy.position.z + wz);
-    _dummy.lookAt(_tmp);
-    f.sp.quaternion.slerp(_dummy.quaternion, Math.min(1, dt * 3.2));
+  const effort = f.state === 'burst' ? 1.5 : (f.state === 'coast' || f.state === 'hover') ? 0.5 : 1;
+  const amp = (0.1 + Math.min(f.cur, 2.4) * 0.14) * effort;
+  const tf = 3.1 + Math.min(f.cur, 2.4) * 1.9 * effort;
+  const pos = f.geoPos;
+  const bend = [];
+  for (let i = 0; i < NSP; i++) {
+    const sF = i / (NSP - 1);
+    bend.push(Math.sin(t * tf + f.phase - sF * 3.1) * amp * (0.15 + sF * sF) + clamp(f.turnS, -3, 3) * sF * sF * 0.42);
   }
-  const sw = t * 3.6 + f.phase;
+  let vi3 = 0;
+  for (let i = 0; i < NSP; i++) {
+    const cxL = bend[i] * 0.55;
+    const yw = Math.sin(t * tf + f.phase - (i / (NSP - 1)) * 3.1 + 1.25) * amp * 0.22 * Math.pow(i / (NSP - 1), 2);
+    for (let j = 0; j <= RSEG; j++) {
+      const th = (j / RSEG) * TAU;
+      const sn = Math.sin(th);
+      pos[vi3++] = cxL + SZW[i] * Math.cos(th);
+      pos[vi3++] = HU[i] + (sn >= 0 ? HT[i] : HB[i]) * sn + yw;
+      pos[vi3++] = SZZ[i];
+    }
+  }
+  f.geo.attributes.position.needsUpdate = true;
+  f.geo.computeVertexNormals();
+  const dp = f.dorsPos;
+  let di = 0;
+  for (let k = 0; k < NDOR; k++) {
+    const i0 = DORSI[k];
+    const yBase = HU[i0] + HT[i0] - 0.08;
+    dp[di++] = bend[i0] * 0.55; dp[di++] = yBase; dp[di++] = SZZ[i0];
+    dp[di++] = bend[i0] * 0.55; dp[di++] = yBase + DORSH[k]; dp[di++] = SZZ[i0] - 0.18;
+  }
+  f.dorsGeo.attributes.position.needsUpdate = true;
   const ud = f.sp.userData;
-  ud.tail.rotation.y = Math.sin(sw) * 0.28;
-  for (const mF of ud.tail.children) mF.rotation.y = Math.PI / 2 + Math.sin(sw + mF.userData.li * 0.7) * 0.24;
-  ud.dors.rotation.z = Math.sin(sw * 0.7) * 0.16;
-  for (let pi = 0; pi < ud.pects.length; pi++) ud.pects[pi].rotation.z = ud.pectBase[pi] + Math.sin(sw * 0.9 + pi * 1.5) * 0.3;
+  const tdx = bend[NSP - 1] - bend[NSP - 2];
+  ud.tail.position.set(bend[NSP - 1] * 0.55, 0, SZZ[NSP - 1]);
+  ud.tail.rotation.y = Math.atan2(tdx * 0.55, 0.333) + Math.sin(t * tf + f.phase) * 0.18;
+  for (const mF of ud.tail.children) mF.rotation.y = Math.PI / 2 + Math.sin(t * tf + f.phase + mF.userData.li * 0.7) * 0.22;
+  for (let pi = 0; pi < ud.pects.length; pi++) ud.pects[pi].rotation.z = ud.pectBase[pi] + Math.sin(t * 2.8 + f.phase + pi * 1.5) * 0.35;
+  if (f.cur > 0.02 || Math.abs(f.turnS) > 0.05) {
+    _dummy.position.set(f.x, -f.y, f.z);
+    _tmp.set(f.x + Math.cos(f.a), -f.y - Math.sin(f.a), f.z + clamp(f.zT - f.z, -0.6, 0.6) * 1.4);
+    _dummy.lookAt(_tmp);
+    f.sp.quaternion.slerp(_dummy.quaternion, Math.min(1, dt * 3.0));
+  }
   f.sp.position.set(f.x, -f.y, f.z);
 }
 
