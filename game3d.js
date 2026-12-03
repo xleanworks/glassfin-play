@@ -192,35 +192,41 @@ function makeFishMesh(pal) {
   const geo = new THREE.SphereGeometry(1, 20, 14);
   const pos = geo.attributes.position;
   for (let vi = 0; vi < pos.count; vi++) {
-    let x = pos.getX(vi) * 0.55, y = pos.getY(vi) * 0.92, z = pos.getZ(vi) * 1.5;
-    const hw = Math.exp(-Math.pow((z - 0.15) / 0.55, 2));
-    y *= y > 0 ? 1 + 0.55 * hw : 1 + 0.12 * hw;
+    let x = pos.getX(vi) * 0.55, y = pos.getY(vi) * 0.92, z = pos.getZ(vi) * 1.65;
+    const hw = Math.exp(-Math.pow((z - 0.1) / 0.45, 2));
+    y *= y > 0 ? 1 + 0.8 * hw : 1 + 0.08 * hw;
     const sn = Math.max(0, (z - 0.6) / 0.9);
     y *= 1 - 0.45 * sn * sn; x *= 1 - 0.5 * sn * sn;
-    const tt = Math.max(0, (-z - 0.5) / 1.0);
-    y *= 1 - 0.55 * tt; x *= 1 - 0.55 * tt;
+    const tt = Math.max(0, (-z - 0.35) / 1.0);
+    y *= 1 - 0.72 * tt; x *= 1 - 0.62 * tt;
     pos.setXYZ(vi, x, y, z);
   }
   geo.computeVertexNormals();
   const body = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ map: fishSkinTex(P), shininess: 26, specular: 0x2e3a50 }));
   grp.add(body);
-  const eyeGeo = new THREE.SphereGeometry(0.085, 8, 6);
+  const eyeGeo = new THREE.SphereGeometry(0.105, 8, 6);
   const eyeMat = new THREE.MeshBasicMaterial({ color: 0x181420 });
+  const glGeo = new THREE.SphereGeometry(0.032, 6, 5);
+  const glMat = new THREE.MeshBasicMaterial({ color: 0xeef2ff });
   for (const sx of [-1, 1]) {
     const e = new THREE.Mesh(eyeGeo, eyeMat);
-    e.position.set(sx * 0.3, 0.16, 1.02);
+    e.position.set(sx * 0.3, 0.2, 0.98);
     grp.add(e);
+    const gl = new THREE.Mesh(glGeo, glMat);
+    gl.position.set(sx * 0.36, 0.26, 1.03);
+    grp.add(gl);
   }
   const tail = new THREE.Group();
   tail.position.set(0, 0, -1.15);
   for (let li = 0; li < 3; li++) {
-    const mF = new THREE.Mesh(fanGeo(1.05 + li * 0.38, 9, 0.95), new THREE.MeshBasicMaterial({ color: P.fin, transparent: true, opacity: 0.5 - li * 0.11, side: THREE.DoubleSide, depthWrite: false }));
+    const mF = new THREE.Mesh(fanGeo(1.05 + li * 0.38, 9, 0.95), new THREE.MeshBasicMaterial({ color: P.fin, transparent: true, opacity: 0.62 - li * 0.12, side: THREE.DoubleSide, depthWrite: false }));
     mF.userData.li = li;
     tail.add(mF);
   }
   grp.add(tail);
   const dors = new THREE.Mesh(fanGeoUp(0.6, 5, 0.6), new THREE.MeshBasicMaterial({ color: P.fin, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
   dors.position.set(0, 0.5, 0.05);
+  dors.material.opacity = 0.65;
   grp.add(dors);
   const pects = [], pectBase = [];
   for (const sx of [-1, 1]) {
