@@ -13,7 +13,7 @@ renderer.setSize(W, H);
 
 const scene = new THREE.Scene();
 const FOGC = new THREE.Color(0x8a93d0);
-scene.fog = new THREE.Fog(0x8a93d0, 14, 30);
+scene.fog = new THREE.Fog(0x8a93d0, 15.5, 30);
 
 const CAMZ = 10;
 const camera = new THREE.PerspectiveCamera(55, W / H, 0.1, 100);
@@ -144,7 +144,7 @@ for (let i = 0; i < 8; i++) {
   const sp = new THREE.Sprite(mat);
   sp.center.set(1 - FISH_FRAC[FPAL[i]] / 2, 0.5);
   scene.add(sp);
-  fish.push({ sp, mat, pal: FPAL[i], zBase: FDEPTH[i], z: FDEPTH[i], x: rand(-2.5, 2.5), y: rand(-1.5, 2), a: rand(0, TAU), spd: rand(0.5, 0.85), size: rand(1.1, 1.7), phase: rand(0, TAU), n: rand(0, 10), eat: 0, scare: 0, sized: false });
+  fish.push({ sp, mat, pal: FPAL[i], zBase: FDEPTH[i], z: FDEPTH[i], zT: FDEPTH[i], zNext: rand(2, 7), x: rand(-2.5, 2.5), y: rand(-1.5, 2), a: rand(0, TAU), spd: rand(0.5, 0.85), size: rand(1.1, 1.7), phase: rand(0, TAU), n: rand(0, 10), eat: 0, scare: 0, sized: false });
 }
 
 function frustumAt(z) {
@@ -299,6 +299,12 @@ function mkCrumb(x, y, z) {
 }
 
 const pointer = { active: false, wx: 0, sy: 0 };
+const gyro = { gx: 0, gy: 0 };
+window.addEventListener('deviceorientation', (e) => {
+  if (e.gamma === null && e.beta === null) return;
+  gyro.gx = clamp((e.gamma || 0) / 40, -1, 1);
+  gyro.gy = clamp(((e.beta || 0) - 45) / 40, -1, 1);
+});
 function ndc(e) { return { x: (e.clientX / W) * 2 - 1, y: -(e.clientY / H) * 2 + 1 }; }
 canvas.addEventListener('pointerdown', (e) => {
   initAudio();
@@ -370,7 +376,12 @@ function updFish(f, dt, t) {
   const sp = want * (f.eat > 0 ? 0.7 : 1);
   f.x += Math.cos(f.a) * sp * dt;
   f.y += Math.sin(f.a) * sp * dt;
-  f.z = f.zBase + Math.sin(t * 0.17 + f.phase) * 1.1;
+  f.zNext -= dt;
+  if (f.zNext <= 0) {
+    f.zT = clamp(f.zBase + rand(-4, 4), -17, -3.8);
+    f.zNext = rand(4, 9);
+  }
+  f.z += clamp(f.zT - f.z, -0.42 * dt, 0.42 * dt);
   const dist = CAMZ - f.z;
   const haze = clamp((dist - 13) / 16, 0, 0.8);
   f.mat.color.setRGB(lerp(1, FOGC.r, haze), lerp(1, FOGC.g, haze), lerp(1, FOGC.b, haze));
@@ -390,8 +401,8 @@ function updFish(f, dt, t) {
 }
 
 function update(dt, t) {
-  const tx = (pointer.active ? pointer.wx * 0.12 : 0) + Math.sin(t * 0.11) * 0.5;
-  const ty = (pointer.active ? -pointer.sy * 0.1 : 0) + Math.cos(t * 0.08) * 0.35;
+  const tx = (pointer.active ? pointer.wx * 0.22 : 0) + gyro.gx * 0.9 + Math.sin(t * 0.11) * 0.5;
+  const ty = (pointer.active ? -pointer.sy * 0.16 : 0) + gyro.gy * 0.55 + Math.cos(t * 0.08) * 0.35;
   camera.position.x = lerp(camera.position.x, tx, Math.min(1, dt * 2));
   camera.position.y = lerp(camera.position.y, ty, Math.min(1, dt * 2));
   camera.lookAt(0, 0, -6);
