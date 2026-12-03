@@ -73,7 +73,7 @@ scene.add(midwall);
 const shaftTex = makeTex(128, 512, (g, w, h) => {
   const gr = g.createLinearGradient(0, 0, 0, h);
   gr.addColorStop(0, 'rgba(255,255,255,0.9)');
-  gr.addColorStop(0.55, 'rgba(255,255,255,0.28)');
+  gr.addColorStop(0.72, 'rgba(255,255,255,0.34)');
   gr.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = gr;
   g.fillRect(0, 0, w, h);
@@ -451,6 +451,29 @@ for (let i = 0; i < 9; i++) {
   s.position.set(rand(-5, 5), rand(-6, 8), z);
   petalsA.push({ s, vy: rand(0.3, 0.7), rot: rand(0, TAU), vr: rand(-0.6, 0.6), sway: rand(0, TAU) });
 }
+
+const gravelTex = makeTex(512, 128, (g, w, h) => {
+  const gr3 = g.createLinearGradient(0, 0, 0, h);
+  gr3.addColorStop(0, 'rgba(58,74,96,0)');
+  gr3.addColorStop(0.4, 'rgba(58,74,96,0.85)');
+  gr3.addColorStop(1, 'rgba(34,44,58,1)');
+  g.fillStyle = gr3;
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 220; i++) {
+    const x = Math.random() * w, y = h * (0.45 + Math.random() * 0.55);
+    const rr = 2 + Math.random() * 5;
+    const hue = ['#6b6257', '#7a6a55', '#5d5d66', '#8a7a63', '#4e5a5c'][Math.floor(Math.random() * 5)];
+    g.globalAlpha = 0.5 + Math.random() * 0.4;
+    g.fillStyle = hue;
+    g.beginPath();
+    g.ellipse(x, y, rr, rr * (0.6 + Math.random() * 0.3), Math.random() * 3, 0, TAU);
+    g.fill();
+  }
+  g.globalAlpha = 1;
+});
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(34, 6), new THREE.MeshBasicMaterial({ map: gravelTex, transparent: true, depthWrite: false }));
+floor.position.set(0, -8.2, -13);
+scene.add(floor);
 
 const bubbles = [];
 let bubbleTimer = rand(0.5, 2);
