@@ -634,7 +634,7 @@ function updFish(f, dt, t) {
   for (const o of fish) {
     if (o === f) continue;
     const dx = f.x - o.x, dy = f.y - o.y, d2 = dx * dx + dy * dy;
-    if (d2 < 4.0 && d2 > 1e-6) {
+    if (d2 < 6.5 && d2 > 1e-6) {
       const d = Math.sqrt(d2);
       sx2 += (dx / d) * (2.0 / (d + 0.25));
       sy2 += (dy / d) * (2.0 / (d + 0.25));
@@ -643,8 +643,8 @@ function updFish(f, dt, t) {
   }
   fx += sx2; fy += sy2;
   if (nb > 0) {
-    fx += (ax2 / nb - Math.cos(f.a)) * 0.75 + (cx2 / nb) * 0.2;
-    fy += (ay2 / nb - Math.sin(f.a)) * 0.75 + (cy2 / nb) * 0.2;
+    fx += (ax2 / nb - Math.cos(f.a)) * 0.75 + (cx2 / nb) * 0.14;
+    fy += (ay2 / nb - Math.sin(f.a)) * 0.75 + (cy2 / nb) * 0.14;
   }
   const fr = frustumAt(f.z);
   const mg = 1.5;
@@ -780,10 +780,13 @@ function update(dt, t) {
   bubbleTimer -= dt;
   if (bubbleTimer <= 0) {
     const z = rand(-4, -14);
-    const s = mkSprite(bubbleTex, rand(0.08, 0.2) * (CAMZ - z) / 14, 0.5, false);
-    s.position.set(rand(-4, 4), -8, z);
-    bubbles.push({ s, y: -8, vy: rand(0.25, 0.5), wob: rand(0, TAU), z: z });
-    bubbleTimer = rand(0.8, 2.2);
+    const n = 1 + (Math.random() < 0.4 ? 1 : 0) + (Math.random() < 0.2 ? 1 : 0);
+    for (let k = 0; k < n; k++) {
+      const s = mkSprite(bubbleTex, rand(0.06, 0.3) * (CAMZ - z) / 14, rand(0.3, 0.7), false);
+      s.position.set(rand(-4, 4), -8, z + rand(-0.8, 0.8));
+      bubbles.push({ s, y: -8, vy: rand(0.2, 0.55), wob: rand(0, TAU), z: s.position.z });
+    }
+    bubbleTimer = rand(0.6, 2.4);
   }
   for (let i = bubbles.length - 1; i >= 0; i--) {
     const b = bubbles[i];
