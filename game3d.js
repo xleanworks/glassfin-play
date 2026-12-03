@@ -211,6 +211,22 @@ function fishSkinTex(P) {
       g.fill();
     }
     g.globalAlpha = 1;
+    g.strokeStyle = 'rgba(120,80,50,0.12)';
+    g.lineWidth = 1;
+    for (let ry = 0; ry < 6; ry++) {
+      const yy = h * (0.16 + 0.13 * ry);
+      for (let cxi = 0; cxi < 9; cxi++) {
+        g.beginPath();
+        g.arc(w * (0.05 + cxi * 0.115) + (ry % 2) * w * 0.05, yy, h * 0.075, Math.PI * 1.2, Math.PI * 1.8);
+        g.stroke();
+      }
+    }
+    g.strokeStyle = 'rgba(140,85,45,0.25)';
+    g.lineWidth = 2.5;
+    g.beginPath();
+    g.ellipse(w * 0.15, h * 0.5, h * 0.15, h * 0.3, 0, Math.PI * 0.55, Math.PI * 1.45);
+    g.stroke();
+    g.globalAlpha = 1;
   });
 }
 
@@ -277,7 +293,7 @@ function makeSpineFish(pal) {
   body.frustumCulled = false;
   grp.add(body);
   const eyeGeo = new THREE.SphereGeometry(0.065, 8, 6);
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x241a12 });
+  const eyeMat = new THREE.MeshPhongMaterial({ color: 0x241a12, shininess: 60, specular: 0x888888 });
   const glGeo = new THREE.SphereGeometry(0.018, 6, 5);
   const glMat = new THREE.MeshBasicMaterial({ color: 0xeef2ff });
   for (const sx of [-1, 1]) {
@@ -333,7 +349,7 @@ function makeSpineFish(pal) {
   for (let i = 0; i < NSP; i++) {
     const sF = i / (NSP - 1);
     let env = Math.sin(Math.pow(sF, 0.75) * Math.PI) * 0.86 + 0.1;
-    if (sF < 0.18) env *= 0.55 + (sF / 0.18) * 0.45;
+    if (sF < 0.18) env *= 0.45 + (sF / 0.18) * 0.55;
     if (sF > 0.7) env *= 1 - (sF - 0.7) * 0.6;
     prof.szw.push((0.38 * env + 0.03) * (0.85 + Math.random() * 0.33));
     const hump = Math.exp(-Math.pow((sF - 0.34) / 0.24, 2)) * (0.35 + Math.random() * 0.4);
@@ -604,8 +620,8 @@ function updFish(f, dt, t) {
   }
   fx += sx2; fy += sy2;
   if (nb > 0) {
-    fx += (ax2 / nb - Math.cos(f.a)) * 0.75 + (cx2 / nb) * 0.28;
-    fy += (ay2 / nb - Math.sin(f.a)) * 0.75 + (cy2 / nb) * 0.28;
+    fx += (ax2 / nb - Math.cos(f.a)) * 0.75 + (cx2 / nb) * 0.2;
+    fy += (ay2 / nb - Math.sin(f.a)) * 0.75 + (cy2 / nb) * 0.2;
   }
   const fr = frustumAt(f.z);
   const mg = 1.5;
