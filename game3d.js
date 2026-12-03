@@ -139,11 +139,11 @@ const pelletTex = makeTex(32, 32, (g) => {
 
 // ---------- fish: procedural spine + skin, no pngs
 const PALETTES = [
-  { base: ['#fbf4e8', '#ece0cf', '#cfc4b2'], fin: 0xf0e4d4, spots: [] },
-  { base: ['#f3e0c2', '#e6cba6', '#c6a97f'], fin: 0xecd2ac, spots: [] },
-  { base: ['#54545e', '#3d3d47', '#28282f'], fin: 0x4a4a55, spots: [] },
-  { base: ['#f8f3e9', '#f0e8da', '#d9d0c1'], fin: 0xe9c19a, spots: [[0.3, 0.42, '#d4693b'], [0.62, 0.6, '#3a3540'], [0.82, 0.34, '#e08a4a'], [0.45, 0.7, '#d4693b']] },
-  { base: ['#f8ddb2', '#efc88e', '#d9a765'], fin: 0xf4cd96, spots: [] }
+  { base: ['#fdf6ea', '#f0e4d2', '#d3c5b0'], fin: 0xf2d9be, spots: [], cap: null },
+  { base: ['#faf4e9', '#f2e8d6', '#dcd2c0'], fin: 0xf0c093, spots: [[0.3, 0.42, '#d4693b'], [0.62, 0.6, '#3a3540'], [0.82, 0.34, '#e08a4a'], [0.45, 0.7, '#d4693b']], cap: null },
+  { base: ['#fbf3e6', '#f4e9d6', '#e2d4be'], fin: 0xf0a468, spots: [], cap: ['#e07038', 0.85] },
+  { base: ['#f8dcae', '#eec88c', '#d5a45e'], fin: 0xe8b060, spots: [], cap: ['#d99a52', 0.5] },
+  { base: ['#4c4650', '#38343c', '#26232a'], fin: 0x8a6a4a, spots: [], cap: null }
 ];
 
 function fanGeo(R, n, spread) {
@@ -183,6 +183,15 @@ function fishSkinTex(P) {
     gr.addColorStop(1, P.base[2]);
     g.fillStyle = gr;
     g.fillRect(0, 0, w, h);
+    if (P.cap) {
+      const rg = g.createRadialGradient(w * 0.42, h * 0.1, 2, w * 0.42, h * 0.1, w * 0.42);
+      rg.addColorStop(0, P.cap[0]);
+      rg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.globalAlpha = P.cap[1];
+      g.fillStyle = rg;
+      g.fillRect(0, 0, w, h * 0.55);
+      g.globalAlpha = 1;
+    }
     for (const spt of P.spots) {
       g.globalAlpha = 0.85;
       g.fillStyle = spt[2];
@@ -208,10 +217,10 @@ for (let i = 0; i < NSP; i++) {
   const sF = i / (NSP - 1);
   SZZ.push(1.8 - sF * 3.4);
   const env = Math.sin(Math.pow(sF, 0.75) * Math.PI) * 0.86 + 0.1;
-  SZW.push(0.42 * env + 0.03);
+  SZW.push(0.38 * env + 0.03);
   const hump = Math.exp(-Math.pow((sF - 0.34) / 0.24, 2)) * 0.55;
-  HT.push((0.5 * env + 0.05) * (1 + hump));
-  HB.push((0.5 * env + 0.05) * 0.9);
+  HT.push((0.46 * env + 0.05) * (1 + hump));
+  HB.push((0.46 * env + 0.05) * 0.9);
   HU.push(0.05 + hump * 0.08);
 }
 for (let k = 0; k < NDOR; k++) {
@@ -265,7 +274,7 @@ function makeSpineFish(pal) {
   stem.rotation.y = -Math.PI / 2;
   tail.add(stem);
   for (let li = 0; li < 3; li++) {
-    const mF = new THREE.Mesh(fanScallop(1.15 + li * 0.4, 13, 1.0), new THREE.MeshBasicMaterial({ color: P.fin, transparent: true, opacity: 0.62 - li * 0.12, side: THREE.DoubleSide, depthWrite: false }));
+    const mF = new THREE.Mesh(fanScallop(1.3 + li * 0.45, 13, 1.0), new THREE.MeshBasicMaterial({ color: P.fin, transparent: true, opacity: 0.75 - li * 0.1, side: THREE.DoubleSide, depthWrite: false }));
     mF.userData.li = li;
     tail.add(mF);
   }
@@ -279,12 +288,12 @@ function makeSpineFish(pal) {
   const dorsGeo = new THREE.BufferGeometry();
   dorsGeo.setAttribute('position', new THREE.BufferAttribute(dpos, 3).setUsage(THREE.DynamicDrawUsage));
   dorsGeo.setIndex(didx);
-  const dors = new THREE.Mesh(dorsGeo, new THREE.MeshBasicMaterial({ color: P.fin, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false }));
+  const dors = new THREE.Mesh(dorsGeo, new THREE.MeshBasicMaterial({ color: P.fin, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false }));
   dors.frustumCulled = false;
   grp.add(dors);
   const pects = [], pectBase = [];
   for (const sx of [-1, 1]) {
-    const p = new THREE.Mesh(fanGeo(0.46, 5, 0.7), new THREE.MeshBasicMaterial({ color: P.fin, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
+    const p = new THREE.Mesh(fanGeo(0.46, 5, 0.7), new THREE.MeshBasicMaterial({ color: P.fin, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
     p.position.set(sx * 0.32, -0.12, 0.9);
     if (sx < 0) p.scale.x = -1;
     p.rotation.y = sx * 0.85;
@@ -314,7 +323,7 @@ const FDEPTH = [-4.5, -6.5, -8.5, -10, -12, -13.5, -15, -16.5];
 const FPAL = [0, 3, 1, 4, 2, 0, 1, 3];
 for (let i = 0; i < 8; i++) {
   const grp = makeSpineFish(FPAL[i]);
-  grp.scale.setScalar(rand(1.0, 2.2) * 0.42);
+  grp.scale.setScalar(rand(1.0, 2.2) * 0.48);
   scene.add(grp);
   const ud0 = grp.userData;
   fish.push({ sp: grp, geo: ud0.geo, geoPos: ud0.geo.attributes.position.array, dorsGeo: ud0.dorsGeo, dorsPos: ud0.dorsGeo.attributes.position.array, pal: FPAL[i], zBase: FDEPTH[i], z: FDEPTH[i], zT: clamp(FDEPTH[i] + rand(-4, 4), -16.5, -3.5), zNext: rand(2, 7), x: rand(-4, 4), y: rand(-3.5, 4), a: rand(0, TAU), spd: rand(0.4, 1.0), size: rand(1.0, 2.2), phase: rand(0, TAU), n: rand(0, 10), eat: 0, scare: 0, state: 'glide', sTimer: rand(2, 5), cur: 0.5, turnS: 0, tapSeq: 0, tapDelay: 0, tapHold: 0, tapX: 0, tapY: 0 });
@@ -613,7 +622,7 @@ function updFish(f, dt, t) {
   }
   f.z += clamp(f.zT - f.z, -0.6 * dt, 0.6 * dt);
   const effort = f.state === 'burst' ? 1.5 : (f.state === 'coast' || f.state === 'hover') ? 0.5 : 1;
-  const amp = (0.1 + Math.min(f.cur, 2.4) * 0.14) * effort;
+  const amp = (0.14 + Math.min(f.cur, 2.4) * 0.18) * effort;
   const tf = 3.1 + Math.min(f.cur, 2.4) * 1.9 * effort;
   const pos = f.geoPos;
   const bend = [];
