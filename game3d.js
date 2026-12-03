@@ -455,7 +455,7 @@ for (let i = 0; i < 9; i++) {
 const gravelTex = makeTex(512, 128, (g, w, h) => {
   const gr3 = g.createLinearGradient(0, 0, 0, h);
   gr3.addColorStop(0, 'rgba(58,74,96,0)');
-  gr3.addColorStop(0.4, 'rgba(58,74,96,0.85)');
+  gr3.addColorStop(0.75, 'rgba(58,74,96,0.85)');
   gr3.addColorStop(1, 'rgba(34,44,58,1)');
   g.fillStyle = gr3;
   g.fillRect(0, 0, w, h);
