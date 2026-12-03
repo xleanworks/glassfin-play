@@ -14,6 +14,10 @@ renderer.setSize(W, H);
 const scene = new THREE.Scene();
 const FOGC = new THREE.Color(0x8a93d0);
 scene.fog = new THREE.Fog(0x8a93d0, 14, 34);
+scene.add(new THREE.HemisphereLight(0xf4f6ff, 0x5a63a8, 1.1));
+const sunL = new THREE.DirectionalLight(0xfff1dc, 0.9);
+sunL.position.set(2.5, 9, 5);
+scene.add(sunL);
 
 const CAMZ = 8;
 const camera = new THREE.PerspectiveCamera(68, W / H, 0.1, 100);
@@ -133,20 +137,121 @@ const pelletTex = makeTex(32, 32, (g) => {
   g.fill();
 });
 
-const loader = new THREE.TextureLoader();
-const FISH_SRC = ['fish_pearl.png', 'fish_cream.png', 'fish_black.png', 'fish_calico.png', 'fish_gold.png'];
-const FISH_FRAC = [0.42, 0.42, 0.52, 0.47, 0.42];
-const FISH_TEX = [], FISH_FLIP = [];
-FISH_SRC.forEach((src, i) => {
-  FISH_TEX.push(null); FISH_FLIP.push(null);
-  loader.load(src, (t) => {
-    FISH_TEX[i] = t;
-    const f = t.clone();
-    f.wrapS = f.wrapT = THREE.RepeatWrapping;
-    f.repeat.y = -1; f.offset.y = 1; f.needsUpdate = true;
-    FISH_FLIP[i] = f;
+// ---------- fish are real geometry now: sculpted body, veil fans, fins
+const PALETTES = [
+  { base: ['#fbf4e8', '#ece0cf', '#cfc4b2'], fin: 0xf0e4d4, spots: [] },
+  { base: ['#f3e0c2', '#e6cba6', '#c6a97f'], fin: 0xecd2ac, spots: [] },
+  { base: ['#45454f', '#32323c', '#202028'], fin: 0x3c3c46, spots: [] },
+  { base: ['#f8f3e9', '#f0e8da', '#d9d0c1'], fin: 0xe9c19a, spots: [[0.3, 0.42, '#d4693b'], [0.62, 0.6, '#3a3540'], [0.82, 0.34, '#e08a4a'], [0.45, 0.7, '#d4693b']] },
+  { base: ['#f8ddb2', '#efc88e', '#d9a765'], fin: 0xf4cd96, spots: [] }
+];
+
+function fanGeo(R, n, spread) {
+  const verts = [0, 0, 0];
+  for (let i = 0; i <= n; i++) {
+    const th = -spread + (2 * spread * i) / n;
+    verts.push(Math.cos(th) * R, Math.sin(th) * R, 0);
+  }
+  const idx = [];
+  for (let i = 0; i < n; i++) idx.push(0, i + 1, i + 2);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  g.setIndex(idx);
+  return g;
+}
+
+function fishSkinTex(P) {
+  return makeTex(128, 128, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, P.base[0]);
+    gr.addColorStop(0.55, P.base[1]);
+    gr.addColorStop(1, P.base[2]);
+    g.fillStyle = gr;
+    g.fillRect(0, 0, w, h);
+    for (const spt of P.spots) {
+      g.globalAlpha = 0.85;
+      g.fillStyle = spt[2];
+      g.beginPath();
+      g.ellipse(spt[0] * w, spt[1] * h, 13 + Math.random() * 9, 9 + Math.random() * 7, Math.random() * 3, 0, TAU);
+      g.fill();
+    }
+    g.globalAlpha = 0.09;
+    g.fillStyle = '#000';
+    for (let i = 0; i < 5; i++) {
+      g.beginPath();
+      g.ellipse(Math.random() * w, h * (0.35 + Math.random() * 0.45), 18, 7, 0, 0, TAU);
+      g.fill();
+    }
+    g.globalAlpha = 1;
   });
-});
+}
+
+function makeFishMesh(pal) {
+  const P = PALETTES[pal];
+  const grp = new THREE.Group();
+  const geo = new THREE.SphereGeometry(1, 20, 14);
+  const pos = geo.attributes.position;
+  for (let vi = 0; vi < pos.count; vi++) {
+    let x = pos.getX(vi) * 0.55, y = pos.getY(vi) * 0.92, z = pos.getZ(vi) * 1.5;
+    const hw = Math.exp(-Math.pow((z - 0.15) / 0.55, 2));
+    y *= y > 0 ? 1 + 0.55 * hw : 1 + 0.12 * hw;
+    const sn = Math.max(0, (z - 0.6) / 0.9);
+    y *= 1 - 0.45 * sn * sn; x *= 1 - 0.5 * sn * sn;
+    const tt = Math.max(0, (-z - 0.5) / 1.0);
+    y *= 1 - 0.55 * tt; x *= 1 - 0.55 * tt;
+    pos.setXYZ(vi, x, y, z);
+  }
+  geo.computeVertexNormals();
+  const body = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ map: fishSkinTex(P), shininess: 26, specular: 0x2e3a50 }));
+  grp.add(body);
+  const eyeGeo = new THREE.SphereGeometry(0.085, 8, 6);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x181420 });
+  for (const sx of [-1, 1]) {
+    const e = new THREE.Mesh(eyeGeo, eyeMat);
+    e.position.set(sx * 0.3, 0.16, 1.02);
+    grp.add(e);
+  }
+  const tail = new THREE.Group();
+  tail.position.set(0, 0, -1.15);
+  for (let li = 0; li < 3; li++) {
+    const mF = new THREE.Mesh(fanGeo(1.05 + li * 0.38, 9, 0.95), new THREE.MeshBasicMaterial({ color: P.fin, transparent: true, opacity: 0.5 - li * 0.11, side: THREE.DoubleSide, depthWrite: false }));
+    mF.userData.li = li;
+    tail.add(mF);
+  }
+  grp.add(tail);
+  const dors = new THREE.Mesh(fanGeoUp(0.6, 5, 0.6), new THREE.MeshBasicMaterial({ color: P.fin, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
+  dors.position.set(0, 0.5, 0.05);
+  grp.add(dors);
+  const pects = [], pectBase = [];
+  for (const sx of [-1, 1]) {
+    const p = new THREE.Mesh(fanGeo(0.48, 5, 0.7), new THREE.MeshBasicMaterial({ color: P.fin, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false }));
+    p.position.set(sx * 0.36, -0.12, 0.5);
+    if (sx < 0) p.scale.x = -1;
+    p.rotation.y = sx * 0.85;
+    p.rotation.z = -0.5;
+    pectBase.push(-0.5);
+    grp.add(p);
+    pects.push(p);
+  }
+  grp.userData = { tail, dors, pects, pectBase };
+  return grp;
+}
+
+function fanGeoUp(R, n, spread) {
+  const verts = [0, 0, 0];
+  for (let i = 0; i <= n; i++) {
+    const th = -spread + (2 * spread * i) / n;
+    verts.push(0, Math.cos(th) * R, Math.sin(th) * R * 0.8 - 0.12);
+  }
+  const idx = [];
+  for (let i = 0; i < n; i++) idx.push(0, i + 1, i + 2);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  g.setIndex(idx);
+  return g;
+}
+const _dummy = new THREE.Object3D();
+const _tmp = new THREE.Vector3();
 
 function mkSprite(tex, scale, opacity, additive) {
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, opacity: opacity, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending });
@@ -161,11 +266,10 @@ const fish = [];
 const FDEPTH = [-4.5, -6.5, -8.5, -10, -12, -13.5, -15, -16.5];
 const FPAL = [0, 3, 1, 4, 2, 0, 1, 3];
 for (let i = 0; i < 8; i++) {
-  const mat = new THREE.SpriteMaterial({ transparent: true, depthWrite: false, fog: false });
-  const sp = new THREE.Sprite(mat);
-  sp.center.set(1 - FISH_FRAC[FPAL[i]] / 2, 0.5);
-  scene.add(sp);
-  fish.push({ sp, mat, pal: FPAL[i], zBase: FDEPTH[i], z: FDEPTH[i], zT: clamp(FDEPTH[i] + rand(-4, 4), -16.5, -3.5), zNext: rand(2, 7), x: rand(-4, 4), y: rand(-3.5, 4), a: rand(0, TAU), spd: rand(0.4, 1.0), size: rand(1.0, 2.2), phase: rand(0, TAU), n: rand(0, 10), eat: 0, scare: 0, sized: false });
+  const grp = makeFishMesh(FPAL[i]);
+  grp.scale.setScalar(rand(1.0, 2.2) * 0.42);
+  scene.add(grp);
+  fish.push({ sp: grp, pal: FPAL[i], zBase: FDEPTH[i], z: FDEPTH[i], zT: clamp(FDEPTH[i] + rand(-4, 4), -16.5, -3.5), zNext: rand(2, 7), x: rand(-4, 4), y: rand(-3.5, 4), a: rand(0, TAU), spd: rand(0.4, 1.0), size: rand(1.0, 2.2), phase: rand(0, TAU), n: rand(0, 10), eat: 0, scare: 0, pz: undefined });
 }
 
 function frustumAt(z) {
@@ -403,22 +507,22 @@ function updFish(f, dt, t) {
     f.zNext = rand(3, 7);
   }
   f.z += clamp(f.zT - f.z, -0.6 * dt, 0.6 * dt);
-  const dist = CAMZ - f.z;
-  const haze = clamp((dist - 13) / 16, 0, 0.8);
-  f.mat.color.setRGB(lerp(1, FOGC.r, haze), lerp(1, FOGC.g, haze), lerp(1, FOGC.b, haze));
-  f.mat.opacity = 1 - haze * 0.3;
-  const tex = FISH_TEX[f.pal];
-  if (tex) {
-    const nm = Math.cos(f.a) < 0 ? FISH_FLIP[f.pal] : tex;
-    if (f.mat.map !== nm) { f.mat.map = nm; f.mat.needsUpdate = true; }
-    f.mat.rotation = -f.a;
-    if (!f.sized) {
-      f.ar = tex.image.width / tex.image.height;
-      f.sized = true;
-    }
-    const face = Math.abs(Math.cos(f.a));
-    f.sp.scale.set(f.size * f.ar * (0.55 + 0.45 * face), f.size * (0.8 + 0.2 * face), 1);
+  const dz = f.pz === undefined ? 0 : f.z - f.pz;
+  f.pz = f.z;
+  const vx = Math.cos(f.a) * sp, vy = Math.sin(f.a) * sp;
+  const wz = (dz / Math.max(dt, 1e-4)) * 1.3;
+  if (Math.hypot(vx, vy, wz) > 1e-4) {
+    _dummy.position.set(f.x, -f.y, f.z);
+    _tmp.set(_dummy.position.x + vx, _dummy.position.y - vy, _dummy.position.z + wz);
+    _dummy.lookAt(_tmp);
+    f.sp.quaternion.slerp(_dummy.quaternion, Math.min(1, dt * 3.2));
   }
+  const sw = t * 3.6 + f.phase;
+  const ud = f.sp.userData;
+  ud.tail.rotation.y = Math.sin(sw) * 0.28;
+  for (const mF of ud.tail.children) mF.rotation.y = Math.PI / 2 + Math.sin(sw + mF.userData.li * 0.7) * 0.24;
+  ud.dors.rotation.z = Math.sin(sw * 0.7) * 0.16;
+  for (let pi = 0; pi < ud.pects.length; pi++) ud.pects[pi].rotation.z = ud.pectBase[pi] + Math.sin(sw * 0.9 + pi * 1.5) * 0.3;
   f.sp.position.set(f.x, -f.y, f.z);
 }
 
