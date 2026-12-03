@@ -227,18 +227,11 @@ function finTex(P, alongY) {
   });
 }
 
-// spine profile: rings run head (z +1.7) to tail base (z -1.3)
+// spine profile: rings run head (z +1.8) to tail base (z -1.6); widths/heights are per-fish
 const NSP = 10, RSEG = 10, NDOR = 6;
-const SZZ = [], SZW = [], HT = [], HB = [], HU = [], DORSI = [], DORSH = [];
+const SZZ = [], DORSI = [], DORSH = [];
 for (let i = 0; i < NSP; i++) {
-  const sF = i / (NSP - 1);
-  SZZ.push(1.8 - sF * 3.4);
-  const env = Math.sin(Math.pow(sF, 0.75) * Math.PI) * 0.86 + 0.1;
-  SZW.push(0.38 * env + 0.03);
-  const hump = Math.exp(-Math.pow((sF - 0.34) / 0.24, 2)) * 0.55;
-  HT.push((0.46 * env + 0.05) * (1 + hump));
-  HB.push((0.46 * env + 0.05) * 0.9);
-  HU.push(0.05 + hump * 0.08);
+  SZZ.push(1.8 - (i / (NSP - 1)) * 3.4);
 }
 for (let k = 0; k < NDOR; k++) {
   const sF = 0.26 + k * 0.072;
@@ -271,7 +264,7 @@ function makeSpineFish(pal) {
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('uv', new THREE.BufferAttribute(uvA, 2));
   geo.setIndex(idx);
-  const body = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ map: fishSkinTex(P), shininess: 18, specular: 0x222a3a, side: THREE.DoubleSide }));
+  const body = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ map: fishSkinTex(P), shininess: 10, specular: 0x161c28, side: THREE.DoubleSide }));
   body.frustumCulled = false;
   grp.add(body);
   const eyeGeo = new THREE.SphereGeometry(0.08, 8, 6);
@@ -325,7 +318,17 @@ function makeSpineFish(pal) {
     grp.add(p);
     pects.push(p);
   }
-  grp.userData = { tail, pects, pectBase, geo, dorsGeo };
+  const prof = { szw: [], ht: [], hb: [], hu: [] };
+  for (let i = 0; i < NSP; i++) {
+    const sF = i / (NSP - 1);
+    const env = Math.sin(Math.pow(sF, 0.75) * Math.PI) * 0.86 + 0.1;
+    prof.szw.push((0.38 * env + 0.03) * (0.85 + Math.random() * 0.33));
+    const hump = Math.exp(-Math.pow((sF - 0.34) / 0.24, 2)) * (0.35 + Math.random() * 0.4);
+    prof.ht.push((0.46 * env + 0.05) * (1 + hump) * (0.85 + Math.random() * 0.3));
+    prof.hb.push((0.46 * env + 0.05) * 0.9 * (0.85 + Math.random() * 0.3));
+    prof.hu.push(0.05 + hump * 0.08);
+  }
+  grp.userData = { tail, pects, pectBase, geo, dorsGeo, prof };
   return grp;
 }
 
@@ -660,8 +663,8 @@ function updFish(f, dt, t) {
     for (let j = 0; j <= RSEG; j++) {
       const th = (j / RSEG) * TAU;
       const sn = Math.sin(th);
-      pos[vi3++] = cxL + SZW[i] * Math.cos(th);
-      pos[vi3++] = HU[i] + (sn >= 0 ? HT[i] : HB[i]) * sn + yw;
+      pos[vi3++] = cxL + f.prof.szw[i] * Math.cos(th);
+      pos[vi3++] = f.prof.hu[i] + (sn >= 0 ? f.prof.ht[i] : f.prof.hb[i]) * sn + yw;
       pos[vi3++] = SZZ[i];
     }
   }
@@ -671,14 +674,14 @@ function updFish(f, dt, t) {
   let di = 0;
   for (let k = 0; k < NDOR; k++) {
     const i0 = DORSI[k];
-    const yBase = HU[i0] + HT[i0] - 0.08;
+    const yBase = f.prof.hu[i0] + f.prof.ht[i0] - 0.08;
     dp[di++] = bend[i0] * 0.55; dp[di++] = yBase; dp[di++] = SZZ[i0];
     dp[di++] = bend[i0] * 0.55; dp[di++] = yBase + DORSH[k]; dp[di++] = SZZ[i0] - 0.18;
   }
   f.dorsGeo.attributes.position.needsUpdate = true;
   const ud = f.sp.userData;
-  const tdx = bend[NSP - 1] - bend[NSP - 2];
-  ud.tail.position.set(bend[NSP - 1] * 0.55, 0, SZZ[NSP - 1]);
+  const tdx = bend[8] - bend[7];
+  ud.tail.position.set(bend[8] * 0.55, 0, SZZ[8]);
   ud.tail.rotation.y = Math.atan2(-tdx * 0.55, 0.378) + Math.sin(t * tf + f.phase) * 0.18;
   for (const mF of ud.tail.children) mF.rotation.y = Math.PI / 2 + Math.sin(t * tf + f.phase + mF.userData.li * 0.7) * 0.22;
   for (let pi = 0; pi < ud.pects.length; pi++) ud.pects[pi].rotation.z = ud.pectBase[pi] + Math.sin(t * 2.8 + f.phase + pi * 1.5) * 0.35;
