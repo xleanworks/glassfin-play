@@ -14,7 +14,7 @@ renderer.setSize(W, H);
 const scene = new THREE.Scene();
 const FOGC = new THREE.Color(0x8a93d0);
 scene.fog = new THREE.Fog(0x8a93d0, 14, 34);
-scene.add(new THREE.HemisphereLight(0xf4f6ff, 0x5a63a8, 1.1));
+scene.add(new THREE.HemisphereLight(0xf4f6ff, 0x5a63a8, 1.35));
 const sunL = new THREE.DirectionalLight(0xfff1dc, 0.9);
 sunL.position.set(2.5, 9, 5);
 scene.add(sunL);
@@ -141,7 +141,7 @@ const pelletTex = makeTex(32, 32, (g) => {
 const PALETTES = [
   { base: ['#fbf4e8', '#ece0cf', '#cfc4b2'], fin: 0xf0e4d4, spots: [] },
   { base: ['#f3e0c2', '#e6cba6', '#c6a97f'], fin: 0xecd2ac, spots: [] },
-  { base: ['#45454f', '#32323c', '#202028'], fin: 0x3c3c46, spots: [] },
+  { base: ['#54545e', '#3d3d47', '#28282f'], fin: 0x4a4a55, spots: [] },
   { base: ['#f8f3e9', '#f0e8da', '#d9d0c1'], fin: 0xe9c19a, spots: [[0.3, 0.42, '#d4693b'], [0.62, 0.6, '#3a3540'], [0.82, 0.34, '#e08a4a'], [0.45, 0.7, '#d4693b']] },
   { base: ['#f8ddb2', '#efc88e', '#d9a765'], fin: 0xf4cd96, spots: [] }
 ];
@@ -191,12 +191,12 @@ const NSP = 10, RSEG = 10, NDOR = 6;
 const SZZ = [], SZW = [], HT = [], HB = [], HU = [], DORSI = [], DORSH = [];
 for (let i = 0; i < NSP; i++) {
   const sF = i / (NSP - 1);
-  SZZ.push(1.7 - sF * 3.0);
+  SZZ.push(1.8 - sF * 3.4);
   const env = Math.sin(Math.pow(sF, 0.75) * Math.PI) * 0.86 + 0.1;
-  SZW.push(0.5 * env + 0.03);
+  SZW.push(0.42 * env + 0.03);
   const hump = Math.exp(-Math.pow((sF - 0.34) / 0.24, 2)) * 0.55;
-  HT.push((0.55 * env + 0.05) * (1 + hump));
-  HB.push((0.55 * env + 0.05) * 0.9);
+  HT.push((0.5 * env + 0.05) * (1 + hump));
+  HB.push((0.5 * env + 0.05) * 0.9);
   HU.push(0.05 + hump * 0.08);
 }
 for (let k = 0; k < NDOR; k++) {
@@ -247,7 +247,7 @@ function makeSpineFish(pal) {
   }
   const tail = new THREE.Group();
   for (let li = 0; li < 3; li++) {
-    const mF = new THREE.Mesh(fanGeo(1.0 + li * 0.36, 9, 1.0), new THREE.MeshBasicMaterial({ color: P.fin, transparent: true, opacity: 0.62 - li * 0.12, side: THREE.DoubleSide, depthWrite: false }));
+    const mF = new THREE.Mesh(fanGeo(1.15 + li * 0.4, 9, 1.0), new THREE.MeshBasicMaterial({ color: P.fin, transparent: true, opacity: 0.62 - li * 0.12, side: THREE.DoubleSide, depthWrite: false }));
     mF.userData.li = li;
     tail.add(mF);
   }
@@ -629,7 +629,7 @@ function updFish(f, dt, t) {
   const ud = f.sp.userData;
   const tdx = bend[NSP - 1] - bend[NSP - 2];
   ud.tail.position.set(bend[NSP - 1] * 0.55, 0, SZZ[NSP - 1]);
-  ud.tail.rotation.y = Math.atan2(tdx * 0.55, 0.333) + Math.sin(t * tf + f.phase) * 0.18;
+  ud.tail.rotation.y = Math.atan2(-tdx * 0.55, 0.378) + Math.sin(t * tf + f.phase) * 0.18;
   for (const mF of ud.tail.children) mF.rotation.y = Math.PI / 2 + Math.sin(t * tf + f.phase + mF.userData.li * 0.7) * 0.22;
   for (let pi = 0; pi < ud.pects.length; pi++) ud.pects[pi].rotation.z = ud.pectBase[pi] + Math.sin(t * 2.8 + f.phase + pi * 1.5) * 0.35;
   if (f.cur > 0.02 || Math.abs(f.turnS) > 0.05) {
