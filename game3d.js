@@ -469,7 +469,7 @@ const gravelTex = makeTex(512, 128, (g, w, h) => {
   g.fillStyle = gr3;
   g.fillRect(0, 0, w, h);
   for (let i = 0; i < 340; i++) {
-    const x = Math.random() * w, y = h * (0.45 + Math.random() * 0.55);
+    const x = Math.random() * w, y = h * (1 - Math.pow(Math.random(), 1.7) * 0.62);
     const rr = 1.5 + Math.random() * 9;
     const hue = ['#6b6257', '#7a6a55', '#5d5d66', '#8a7a63', '#4e5a5c'][Math.floor(Math.random() * 5)];
     g.globalAlpha = 0.35 + Math.random() * 0.6;
@@ -478,6 +478,16 @@ const gravelTex = makeTex(512, 128, (g, w, h) => {
     g.ellipse(x, y, rr, rr * (0.6 + Math.random() * 0.3), Math.random() * 3, 0, TAU);
     g.fill();
   }
+  g.globalCompositeOperation = 'destination-out';
+  for (let ex = 0; ex < w; ex += 6) {
+    const fade = h * (0.44 + Math.random() * 0.2);
+    const eg = g.createLinearGradient(0, fade - 24, 0, fade + 6);
+    eg.addColorStop(0, 'rgba(0,0,0,1)');
+    eg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = eg;
+    g.fillRect(ex, 0, 6, fade + 6);
+  }
+  g.globalCompositeOperation = 'source-over';
   g.globalAlpha = 1;
 });
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(13, 6), new THREE.MeshBasicMaterial({ map: gravelTex, transparent: true, depthWrite: false }));
