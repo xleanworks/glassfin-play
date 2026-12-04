@@ -179,6 +179,27 @@ function fanScallop(R, n, spread) {
   return g;
 }
 
+function ribbonTex(P) {
+  const hex = '#' + P.fin.toString(16).padStart(6, '0');
+  const r = parseInt(hex.slice(1, 3), 16), g2 = parseInt(hex.slice(3, 5), 16), b2 = parseInt(hex.slice(5, 7), 16);
+  const c = (a) => 'rgba(' + r + ',' + g2 + ',' + b2 + ',' + a + ')';
+  return makeTex(64, 128, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, c(0.4)); gr.addColorStop(0.35, c(0.72)); gr.addColorStop(1, c(0.95));
+    g.fillStyle = gr;
+    g.fillRect(0, 0, w, h);
+    g.lineWidth = 2.4;
+    for (let ri = 0; ri < 7; ri++) {
+      const tR = (ri + 0.5) / 7;
+      g.strokeStyle = 'rgba(' + Math.round(r * 0.58) + ',' + Math.round(g2 * 0.58) + ',' + Math.round(b2 * 0.58) + ',' + (0.16 + 0.2 * Math.sin(tR * Math.PI)).toFixed(3) + ')';
+      g.beginPath();
+      g.moveTo(tR * w, 0);
+      g.lineTo(tR * w, h);
+      g.stroke();
+    }
+  });
+}
+
 function fishSkinTex(P) {
   return makeTex(128, 128, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h);
@@ -263,7 +284,7 @@ function finTex(P, alongY) {
 
 // spine profile: rings run head (z +1.8) to tail base (z -1.6); widths/heights are per-fish
 const NSP = 16, RSEG = 16, NDOR = 6;
-const RN = 9, RC = 3, RLEN = 2.0;
+const RN = 9, RC = 3, RLEN = 2.5;
 const SZZ = [], DORSI = [], DORSH = [];
 for (let i = 0; i < NSP; i++) {
   SZZ.push(1.8 - (i / (NSP - 1)) * 3.4);
@@ -299,7 +320,7 @@ function makeSpineFish(pal) {
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('uv', new THREE.BufferAttribute(uvA, 2));
   geo.setIndex(idx);
-  const body = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ map: fishSkinTex(P), shininess: 10, specular: 0x161c28, side: THREE.DoubleSide }));
+  const body = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ map: fishSkinTex(P), shininess: 4, specular: 0x0c1016, side: THREE.DoubleSide }));
   body.frustumCulled = false;
   grp.add(body);
   const eyeGeo = new THREE.SphereGeometry(0.065, 8, 6);
@@ -326,11 +347,11 @@ function makeSpineFish(pal) {
     const base = new Float32Array(nv * 3);
     for (let r = 0; r <= RN; r++) {
       const sF = r / RN;
-      const wid = 0.3 * (1 - 0.45 * sF);
+      const wid = 0.36 * (1 - 0.35 * sF);
       for (let c = 0; c <= RC; c++) {
         const k = r * (RC + 1) + c;
         const fx = (c / RC - 0.5) * wid + side * 0.12 * Math.pow(sF, 1.3);
-        const fy = -0.16 * Math.pow(sF, 1.6) + 0.05 * Math.sin(sF * Math.PI);
+        const fy = -0.26 * Math.pow(sF, 1.5) + 0.05 * Math.sin(sF * Math.PI);
         base[k * 3] = fx; base[k * 3 + 1] = fy; base[k * 3 + 2] = -RLEN * sF;
         rpos[k * 3] = fx; rpos[k * 3 + 1] = fy; rpos[k * 3 + 2] = -RLEN * sF;
         ruv[k * 2] = c / RC; ruv[k * 2 + 1] = sF;
@@ -347,7 +368,7 @@ function makeSpineFish(pal) {
     rg.setAttribute('position', new THREE.BufferAttribute(rpos, 3).setUsage(THREE.DynamicDrawUsage));
     rg.setAttribute('uv', new THREE.BufferAttribute(ruv, 2));
     rg.setIndex(ridx);
-    const rm = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ map: finTex(P, true), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+    const rm = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ map: ribbonTex(P), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
     rm.frustumCulled = false;
     rm.userData.side = side;
     tail.add(rm);
@@ -866,7 +887,7 @@ function updFish(f, dt, t) {
     let ri3 = 0;
     for (let r = 0; r <= RN; r++) {
       const sF = r / RN;
-      const sway = Math.sin(t * tf + f.phase - (3.1 + sF * 2.4) + side * 0.25) * amp * (0.7 + sF * 0.9);
+      const sway = Math.sin(t * tf + f.phase - (3.1 + sF * 2.4) + side * 0.25) * amp * (0.85 + sF * 1.05);
       const flut = Math.sin(t * tf * 0.85 + f.phase - sF * 2.0 + (side > 0 ? 0.9 : 0)) * amp * 0.3 * sF;
       for (let c = 0; c <= RC; c++) {
         rp[ri3] = rb[ri3] + sway; ri3++;
