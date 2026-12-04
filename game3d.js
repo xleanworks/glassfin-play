@@ -263,6 +263,7 @@ function finTex(P, alongY) {
 
 // spine profile: rings run head (z +1.8) to tail base (z -1.6); widths/heights are per-fish
 const NSP = 16, RSEG = 16, NDOR = 6;
+const RN = 9, RC = 3, RLEN = 2.0;
 const SZZ = [], DORSI = [], DORSH = [];
 for (let i = 0; i < NSP; i++) {
   SZZ.push(1.8 - (i / (NSP - 1)) * 3.4);
@@ -317,13 +318,40 @@ function makeSpineFish(pal) {
   const stem = new THREE.Mesh(fanGeo(0.42, 1, 0.22), new THREE.MeshBasicMaterial({ map: finTex(P, false), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
   stem.rotation.y = -Math.PI / 2;
   tail.add(stem);
-  for (let li = 0; li < 3; li++) {
-    const mF = new THREE.Mesh(fanScallop(0.9 + li * 0.3, 13, 0.78), new THREE.MeshBasicMaterial({ map: finTex(P, false), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
-    mF.userData.li = li;
-    mF.position.z = (li - 1) * 0.09;
-    mF.rotation.x = (li - 1) * 0.18;
-    mF.rotation.y = 0.55 + li * 0.08;
-    tail.add(mF);
+  const ribs = [];
+  for (const side of [-1, 1]) {
+    const nv = (RN + 1) * (RC + 1);
+    const rpos = new Float32Array(nv * 3);
+    const ruv = new Float32Array(nv * 2);
+    const base = new Float32Array(nv * 3);
+    for (let r = 0; r <= RN; r++) {
+      const sF = r / RN;
+      const wid = 0.3 * (1 - 0.45 * sF);
+      for (let c = 0; c <= RC; c++) {
+        const k = r * (RC + 1) + c;
+        const fx = (c / RC - 0.5) * wid + side * 0.12 * Math.pow(sF, 1.3);
+        const fy = -0.16 * Math.pow(sF, 1.6) + 0.05 * Math.sin(sF * Math.PI);
+        base[k * 3] = fx; base[k * 3 + 1] = fy; base[k * 3 + 2] = -RLEN * sF;
+        rpos[k * 3] = fx; rpos[k * 3 + 1] = fy; rpos[k * 3 + 2] = -RLEN * sF;
+        ruv[k * 2] = c / RC; ruv[k * 2 + 1] = sF;
+      }
+    }
+    const ridx = [];
+    for (let r = 0; r < RN; r++) {
+      for (let c = 0; c < RC; c++) {
+        const a = r * (RC + 1) + c, b = a + 1, c2 = a + RC + 1, d = c2 + 1;
+        ridx.push(a, c2, b, b, c2, d);
+      }
+    }
+    const rg = new THREE.BufferGeometry();
+    rg.setAttribute('position', new THREE.BufferAttribute(rpos, 3).setUsage(THREE.DynamicDrawUsage));
+    rg.setAttribute('uv', new THREE.BufferAttribute(ruv, 2));
+    rg.setIndex(ridx);
+    const rm = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ map: finTex(P, true), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+    rm.frustumCulled = false;
+    rm.userData.side = side;
+    tail.add(rm);
+    ribs.push({ geo: rg, pos: rpos, base: base, side: side });
   }
   grp.add(tail);
   const dpos = new Float32Array(NDOR * 2 * 3);
@@ -367,7 +395,7 @@ function makeSpineFish(pal) {
     prof.hb.push((0.46 * env + 0.05) * 0.9 * (0.85 + Math.random() * 0.3));
     prof.hu.push(0.05 + hump * 0.08);
   }
-  grp.userData = { tail, pects, pectBase, geo, dorsGeo, prof };
+  grp.userData = { tail, pects, pectBase, geo, dorsGeo, prof, ribs };
   return grp;
 }
 
@@ -833,7 +861,21 @@ function updFish(f, dt, t) {
   const ti = NSP - 1, tdx = bend[ti] - bend[ti - 1];
   ud.tail.position.set(bend[ti] * 0.55, 0, SZZ[ti]);
   ud.tail.rotation.y = Math.atan2(-tdx * 0.55, 3.4 / (NSP - 1)) + Math.sin(t * tf + f.phase) * 0.18;
-  for (const mF of ud.tail.children) mF.rotation.y = Math.PI / 2 + Math.sin(t * tf + f.phase + mF.userData.li * 0.7) * 0.22;
+  for (const rib of ud.ribs) {
+    const rp = rib.pos, rb = rib.base, side = rib.side;
+    let ri3 = 0;
+    for (let r = 0; r <= RN; r++) {
+      const sF = r / RN;
+      const sway = Math.sin(t * tf + f.phase - (3.1 + sF * 2.4) + side * 0.25) * amp * (0.7 + sF * 0.9);
+      const flut = Math.sin(t * tf * 0.85 + f.phase - sF * 2.0 + (side > 0 ? 0.9 : 0)) * amp * 0.3 * sF;
+      for (let c = 0; c <= RC; c++) {
+        rp[ri3] = rb[ri3] + sway; ri3++;
+        rp[ri3] = rb[ri3] + flut; ri3++;
+        rp[ri3] = rb[ri3] - Math.abs(sway) * 0.12 * sF; ri3++;
+      }
+    }
+    rib.geo.attributes.position.needsUpdate = true;
+  }
   for (let pi = 0; pi < ud.pects.length; pi++) ud.pects[pi].rotation.z = ud.pectBase[pi] + Math.sin(t * 2.8 + f.phase + pi * 1.5) * 0.35;
   if (f.cur > 0.02 || Math.abs(f.turnS) > 0.05) {
     _dummy.position.set(f.x, -f.y, f.z);
