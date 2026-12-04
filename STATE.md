@@ -112,3 +112,9 @@ No deletion. No secrets in repo.
 - Deploy note: glassfin-play master is force-synced from glassfin master each pass (push --force-with-lease pinned to the previous play sha). Parallel commit chains between the repos are expected (glassfin v31b=a23e853, play v31b=1486cbf).
 - Score arc: 7 -> 6 (v32) -> 7 (v32b) -> 7 (v33, edge improved). Best live 1ab5889.
 - Next levers: finish the gravel edge (wider ragged amplitude or scattered pebbles above the fade line), small-fish flatness (bake darker belly base into palettes instead of relying on the overlay), palette variety.
+
+## Fri Dec 4 2026, ~17:36-17:45 IST (touch-anywhere fluid)
+- v34 (26d6091, live): touch-anywhere fluid field. World-space velocity grid (24x24 over x,y -9.5..9.5, Float32Arrays), pointer drag injects gaussian flow (speed cap 9 u/s, radius 2.4, decay tau ~0.9s, diffusion mix 0.3 frame-scaled); tap poke = radial outward impulse (r 2.6, str 3.2); fish couple to the field (steering 2.2x + direct drift 0.4), pellets drift (0.9/0.55); drags spawn small fast ripple rings every 0.5 world units (o 0.3, fast 1); caption 'stir the water anywhere' added. Bubbles NOT coupled yet (b.y sign convention unresolved in the bubble block; queued follow-up).
+- Browser verified: drag sweeps the school, fish turn into the flow, ripple rings trail the path; school regroups to calm ~2.5s after release (decay works, no permanent chaos).
+- v35 (7b98a61, live): tap vs drag separation. pointerdown no longer fires the tap (ring+bloop+tapPond+poke moved out); pointerup fires the full tap only when dragDist < 0.35 world units, so a drag is a pure stir: no scatter, no bloop, no giant ring at stroke start. Verified: clean click keeps the full tap ring and fish response; drag shows no big ring at start.
+- Next: bubble coupling (resolve the b.y sign first), feel tuning on a real phone (fish coupling 2.2 / drift 0.4 may ride strong), flow-streaked motes as a visible current read.
