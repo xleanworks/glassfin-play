@@ -607,14 +607,7 @@ canvas.addEventListener('pointerdown', (e) => {
   const p = worldAt(n.x, n.y, -8);
   pointer.wx = p.x; pointer.sy = -p.y;
   pointer.lwx = pointer.wx; pointer.lsy = pointer.sy; pointer.stirAcc = 0;
-  const g = new THREE.RingGeometry(0.85, 1, 40);
-  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false, fog: false, side: THREE.DoubleSide }));
-  m.position.set(p.x, p.y, -8);
-  scene.add(m);
-  ripples.push({ m, r: 0.5, o: 0.55 });
-  bloop(320);
-  tapPond(pointer.wx, pointer.sy);
-  flPoke(pointer.wx, pointer.sy);
+  pointer.dragDist = 0;
 });
 canvas.addEventListener('pointermove', (e) => {
   const n = ndc(e);
@@ -622,9 +615,21 @@ canvas.addEventListener('pointermove', (e) => {
   pointer.active = true;
   const p = worldAt(n.x, n.y, -8);
   pointer.wx = p.x; pointer.sy = -p.y;
-  if (!was) { pointer.lwx = p.x; pointer.lsy = -p.y; pointer.stirAcc = 0; }
+  if (!was) { pointer.lwx = p.x; pointer.lsy = -p.y; pointer.stirAcc = 0; pointer.dragDist = 0; }
 });
-window.addEventListener('pointerup', () => { pointer.active = false; });
+window.addEventListener('pointerup', () => {
+  if (pointer.active && (pointer.dragDist || 0) < 0.35) {
+    const g = new THREE.RingGeometry(0.85, 1, 40);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+    m.position.set(pointer.wx, -pointer.sy, -8);
+    scene.add(m);
+    ripples.push({ m, r: 0.5, o: 0.55 });
+    bloop(320);
+    tapPond(pointer.wx, pointer.sy);
+    flPoke(pointer.wx, pointer.sy);
+  }
+  pointer.active = false;
+});
 window.addEventListener('pointercancel', () => { pointer.active = false; });
 
 // ---------- touch fluid: stir anywhere, everything rides the current
@@ -672,6 +677,7 @@ function updFluid(dt) {
       const k = Math.min(dd / Math.max(dt, 1e-3), 9) / dd;
       flInject(pointer.wx, pointer.sy, dx * k, dy * k, 2.4, 0.85);
       pointer.stirAcc += dd;
+      pointer.dragDist += dd;
       if (pointer.stirAcc > 0.5) {
         pointer.stirAcc = 0;
         const m = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.58, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, depthWrite: false, fog: false, side: THREE.DoubleSide }));
