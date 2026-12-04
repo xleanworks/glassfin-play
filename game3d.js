@@ -318,10 +318,11 @@ function makeSpineFish(pal) {
   stem.rotation.y = -Math.PI / 2;
   tail.add(stem);
   for (let li = 0; li < 3; li++) {
-    const mF = new THREE.Mesh(fanScallop(0.9 + li * 0.3, 13, 0.9), new THREE.MeshBasicMaterial({ map: finTex(P, false), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+    const mF = new THREE.Mesh(fanScallop(0.9 + li * 0.3, 13, 0.78), new THREE.MeshBasicMaterial({ map: finTex(P, false), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
     mF.userData.li = li;
     mF.position.z = (li - 1) * 0.09;
     mF.rotation.x = (li - 1) * 0.18;
+    mF.rotation.y = 0.55 + li * 0.08;
     tail.add(mF);
   }
   grp.add(tail);
@@ -360,7 +361,7 @@ function makeSpineFish(pal) {
     let env = Math.sin(Math.pow(sF, 0.75) * Math.PI) * 0.86 + 0.1;
     if (sF < 0.22) env = 0.62 * (1 - Math.pow((0.22 - sF) / 0.22, 1.7)) + env * 0.38;
     if (sF > 0.7) env *= 1 - (sF - 0.7) * 0.45;
-    prof.szw.push((0.38 * env + 0.03) * (0.85 + Math.random() * 0.33));
+    prof.szw.push((0.34 * env + 0.03) * (0.85 + Math.random() * 0.33));
     const hump = Math.exp(-Math.pow((sF - 0.34) / 0.24, 2)) * (0.25 + Math.random() * 0.3);
     prof.ht.push((0.46 * env + 0.05) * (1 + hump) * (0.85 + Math.random() * 0.3));
     prof.hb.push((0.46 * env + 0.05) * 0.9 * (0.85 + Math.random() * 0.3));
