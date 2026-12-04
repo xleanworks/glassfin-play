@@ -262,7 +262,7 @@ function finTex(P, alongY) {
 }
 
 // spine profile: rings run head (z +1.8) to tail base (z -1.6); widths/heights are per-fish
-const NSP = 10, RSEG = 12, NDOR = 6;
+const NSP = 16, RSEG = 16, NDOR = 6;
 const SZZ = [], DORSI = [], DORSH = [];
 for (let i = 0; i < NSP; i++) {
   SZZ.push(1.8 - (i / (NSP - 1)) * 3.4);
@@ -270,7 +270,7 @@ for (let i = 0; i < NSP; i++) {
 for (let k = 0; k < NDOR; k++) {
   const sF = 0.26 + k * 0.072;
   DORSI.push(Math.round(sF * (NSP - 1)));
-  DORSH.push(0.16 + Math.sin(((k + 0.5) / NDOR) * Math.PI) * 0.42);
+  DORSH.push(0.14 + Math.sin(((k + 0.5) / NDOR) * Math.PI) * 0.26);
 }
 
 function makeSpineFish(pal) {
@@ -318,7 +318,7 @@ function makeSpineFish(pal) {
   stem.rotation.y = -Math.PI / 2;
   tail.add(stem);
   for (let li = 0; li < 3; li++) {
-    const mF = new THREE.Mesh(fanScallop(1.3 + li * 0.45, 13, 1.0), new THREE.MeshBasicMaterial({ map: finTex(P, false), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+    const mF = new THREE.Mesh(fanScallop(0.9 + li * 0.3, 13, 0.9), new THREE.MeshBasicMaterial({ map: finTex(P, false), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
     mF.userData.li = li;
     mF.position.z = (li - 1) * 0.09;
     mF.rotation.x = (li - 1) * 0.18;
@@ -358,10 +358,10 @@ function makeSpineFish(pal) {
   for (let i = 0; i < NSP; i++) {
     const sF = i / (NSP - 1);
     let env = Math.sin(Math.pow(sF, 0.75) * Math.PI) * 0.86 + 0.1;
-    if (sF < 0.18) env *= 0.55 + (sF / 0.18) * 0.45;
-    if (sF > 0.7) env *= 1 - (sF - 0.7) * 0.6;
+    if (sF < 0.22) env = 0.62 * (1 - Math.pow((0.22 - sF) / 0.22, 1.7)) + env * 0.38;
+    if (sF > 0.7) env *= 1 - (sF - 0.7) * 0.45;
     prof.szw.push((0.38 * env + 0.03) * (0.85 + Math.random() * 0.33));
-    const hump = Math.exp(-Math.pow((sF - 0.34) / 0.24, 2)) * (0.35 + Math.random() * 0.4);
+    const hump = Math.exp(-Math.pow((sF - 0.34) / 0.24, 2)) * (0.25 + Math.random() * 0.3);
     prof.ht.push((0.46 * env + 0.05) * (1 + hump) * (0.85 + Math.random() * 0.3));
     prof.hb.push((0.46 * env + 0.05) * 0.9 * (0.85 + Math.random() * 0.3));
     prof.hu.push(0.05 + hump * 0.08);
@@ -829,9 +829,9 @@ function updFish(f, dt, t) {
   }
   f.dorsGeo.attributes.position.needsUpdate = true;
   const ud = f.sp.userData;
-  const tdx = bend[8] - bend[7];
-  ud.tail.position.set(bend[8] * 0.55, 0, SZZ[8]);
-  ud.tail.rotation.y = Math.atan2(-tdx * 0.55, 0.378) + Math.sin(t * tf + f.phase) * 0.18;
+  const ti = NSP - 1, tdx = bend[ti] - bend[ti - 1];
+  ud.tail.position.set(bend[ti] * 0.55, 0, SZZ[ti]);
+  ud.tail.rotation.y = Math.atan2(-tdx * 0.55, 3.4 / (NSP - 1)) + Math.sin(t * tf + f.phase) * 0.18;
   for (const mF of ud.tail.children) mF.rotation.y = Math.PI / 2 + Math.sin(t * tf + f.phase + mF.userData.li * 0.7) * 0.22;
   for (let pi = 0; pi < ud.pects.length; pi++) ud.pects[pi].rotation.z = ud.pectBase[pi] + Math.sin(t * 2.8 + f.phase + pi * 1.5) * 0.35;
   if (f.cur > 0.02 || Math.abs(f.turnS) > 0.05) {
