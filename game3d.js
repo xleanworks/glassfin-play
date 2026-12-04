@@ -547,7 +547,7 @@ function toggleMute() {
 
 // ---------- captions + clock + buttons
 const capEl = document.getElementById('caption');
-const CAPS = ['touch the water', 'they will follow your finger', 'feed them', 'too much poking and they scatter'];
+const CAPS = ['touch the water', 'they will follow your finger', 'feed them', 'too much poking and they scatter', 'stir the water anywhere'];
 let capI = 0;
 function showCap(txt) {
   if (!capEl) return;
@@ -606,22 +606,91 @@ canvas.addEventListener('pointerdown', (e) => {
   pointer.active = true;
   const p = worldAt(n.x, n.y, -8);
   pointer.wx = p.x; pointer.sy = -p.y;
+  pointer.lwx = pointer.wx; pointer.lsy = pointer.sy; pointer.stirAcc = 0;
   const g = new THREE.RingGeometry(0.85, 1, 40);
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false, fog: false, side: THREE.DoubleSide }));
   m.position.set(p.x, p.y, -8);
   scene.add(m);
-  ripples.push({ m, r: 0.5 });
+  ripples.push({ m, r: 0.5, o: 0.55 });
   bloop(320);
   tapPond(pointer.wx, pointer.sy);
+  flPoke(pointer.wx, pointer.sy);
 });
 canvas.addEventListener('pointermove', (e) => {
   const n = ndc(e);
+  const was = pointer.active;
   pointer.active = true;
   const p = worldAt(n.x, n.y, -8);
   pointer.wx = p.x; pointer.sy = -p.y;
+  if (!was) { pointer.lwx = p.x; pointer.lsy = -p.y; pointer.stirAcc = 0; }
 });
 window.addEventListener('pointerup', () => { pointer.active = false; });
 window.addEventListener('pointercancel', () => { pointer.active = false; });
+
+// ---------- touch fluid: stir anywhere, everything rides the current
+const FLN = 24, FL_SPAN = 19, FL_X0 = -9.5, FL_Y0 = -9.5, FL_D = FL_SPAN / (FLN - 1);
+const flVx = new Float32Array(FLN * FLN), flVy = new Float32Array(FLN * FLN);
+const flTX = new Float32Array(FLN * FLN), flTY = new Float32Array(FLN * FLN);
+pointer.lwx = 0; pointer.lsy = 0; pointer.stirAcc = 0;
+function flSample(x, y) {
+  let gx = (x - FL_X0) / FL_D, gy = (y - FL_Y0) / FL_D;
+  gx = Math.max(0, Math.min(FLN - 1.001, gx)); gy = Math.max(0, Math.min(FLN - 1.001, gy));
+  const ix = gx | 0, iy = gy | 0, fxg = gx - ix, fyg = gy - iy, i = iy * FLN + ix;
+  return {
+    x: flVx[i] * (1 - fxg) * (1 - fyg) + flVx[i + 1] * fxg * (1 - fyg) + flVx[i + FLN] * (1 - fxg) * fyg + flVx[i + FLN + 1] * fxg * fyg,
+    y: flVy[i] * (1 - fxg) * (1 - fyg) + flVy[i + 1] * fxg * (1 - fyg) + flVy[i + FLN] * (1 - fxg) * fyg + flVy[i + FLN + 1] * fxg * fyg
+  };
+}
+function flCells(cx, cy, rad) {
+  return [Math.max(0, Math.floor((cx - rad - FL_X0) / FL_D)), Math.min(FLN - 1, Math.ceil((cx + rad - FL_X0) / FL_D)),
+    Math.max(0, Math.floor((cy - rad - FL_Y0) / FL_D)), Math.min(FLN - 1, Math.ceil((cy + rad - FL_Y0) / FL_D))];
+}
+function flInject(cx, cy, vx, vy, rad, str) {
+  const c = flCells(cx, cy, rad);
+  for (let iy = c[2]; iy <= c[3]; iy++) for (let ix = c[0]; ix <= c[1]; ix++) {
+    const wx = FL_X0 + ix * FL_D, wy = FL_Y0 + iy * FL_D;
+    const d2 = (wx - cx) * (wx - cx) + (wy - cy) * (wy - cy);
+    if (d2 > rad * rad) continue;
+    const g = Math.exp(-d2 / (rad * rad * 0.45)), i = iy * FLN + ix;
+    flVx[i] += vx * g * str; flVy[i] += vy * g * str;
+  }
+}
+function flPoke(cx, cy) {
+  const rad = 2.6, c = flCells(cx, cy, rad);
+  for (let iy = c[2]; iy <= c[3]; iy++) for (let ix = c[0]; ix <= c[1]; ix++) {
+    const wx = FL_X0 + ix * FL_D, wy = FL_Y0 + iy * FL_D;
+    const dx = wx - cx, dy = wy - cy, d = Math.hypot(dx, dy);
+    if (d > rad || d < 1e-4) continue;
+    const g = 1 - d / rad, i = iy * FLN + ix;
+    flVx[i] += (dx / d) * g * 3.2; flVy[i] += (dy / d) * g * 3.2;
+  }
+}
+function updFluid(dt) {
+  if (pointer.active) {
+    const dx = pointer.wx - pointer.lwx, dy = pointer.sy - pointer.lsy, dd = Math.hypot(dx, dy);
+    if (dd > 0.02) {
+      const k = Math.min(dd / Math.max(dt, 1e-3), 9) / dd;
+      flInject(pointer.wx, pointer.sy, dx * k, dy * k, 2.4, 0.85);
+      pointer.stirAcc += dd;
+      if (pointer.stirAcc > 0.5) {
+        pointer.stirAcc = 0;
+        const m = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.58, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+        m.position.set(pointer.wx, -pointer.sy, -8);
+        scene.add(m);
+        ripples.push({ m, r: 0.35, o: 0.3, fast: 1 });
+      }
+    }
+    pointer.lwx = pointer.wx; pointer.lsy = pointer.sy;
+  }
+  const dec = Math.exp(-dt * 1.15), mix = Math.min(0.5, dt * 6) * 0.3;
+  flTX.set(flVx); flTY.set(flVy);
+  for (let iy = 0; iy < FLN; iy++) for (let ix = 0; ix < FLN; ix++) {
+    const i = iy * FLN + ix;
+    const lf = ix > 0 ? i - 1 : i, rt = ix < FLN - 1 ? i + 1 : i, up = iy > 0 ? i - FLN : i, dn = iy < FLN - 1 ? i + FLN : i;
+    flVx[i] = (flTX[i] + (flTX[lf] + flTX[rt] + flTX[up] + flTX[dn] - 4 * flTX[i]) * mix) * dec;
+    flVy[i] = (flTY[i] + (flTY[lf] + flTY[rt] + flTY[up] + flTY[dn] - 4 * flTY[i]) * mix) * dec;
+  }
+}
 
 // ---------- updates
 function updFish(f, dt, t) {
@@ -700,6 +769,9 @@ function updFish(f, dt, t) {
     }
   }
   if (f.eat > 0) f.eat = Math.max(0, f.eat - dt * 1.6);
+  const flv = flSample(f.x, f.y);
+  fx += flv.x * 2.2; fy += flv.y * 2.2;
+  f.x += flv.x * dt * 0.4; f.y += flv.y * dt * 0.4;
   const des = Math.atan2(fy, fx);
   let da = des - f.a;
   while (da > Math.PI) da -= TAU;
@@ -772,6 +844,7 @@ function update(dt, t) {
   camera.position.y = lerp(camera.position.y, ty, Math.min(1, dt * 2));
   camera.lookAt(0, 0, -6);
 
+  updFluid(dt);
   for (const f of fish) updFish(f, dt, t);
 
   for (let i = pellets.length - 1; i >= 0; i--) {
@@ -779,6 +852,8 @@ function update(dt, t) {
     if (p.dead) { scene.remove(p.sp); pellets.splice(i, 1); continue; }
     const fr = frustumAt(p.z);
     if (p.y < fr.halfH - 0.4) p.y += p.vy * dt; else p.settle += dt;
+    const pf = flSample(p.x, p.y);
+    p.x += pf.x * dt * 0.9; p.y += pf.y * dt * 0.55;
     p.sp.position.set(p.x, -p.y, p.z);
     if (p.settle > 7) { p.dead = true; }
   }
@@ -790,10 +865,11 @@ function update(dt, t) {
   }
   for (let i = ripples.length - 1; i >= 0; i--) {
     const r = ripples[i];
-    r.r += dt * 2.2;
+    const fR = r.fast ? 1.6 : 1, rMx = r.fast ? 1.6 : 2.4;
+    r.r += dt * 2.2 * fR;
     r.m.scale.set(r.r * 1.4, r.r * 0.6, 1);
-    r.m.material.opacity = Math.max(0, 0.55 * (1 - r.r / 2.4));
-    if (r.r > 2.4) { scene.remove(r.m); ripples.splice(i, 1); }
+    r.m.material.opacity = Math.max(0, (r.o || 0.55) * (1 - r.r / rMx));
+    if (r.r > rMx) { scene.remove(r.m); ripples.splice(i, 1); }
   }
 
   bubbleTimer -= dt;
