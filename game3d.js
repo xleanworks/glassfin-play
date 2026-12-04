@@ -203,6 +203,15 @@ function fishSkinTex(P) {
       g.ellipse(spt[0] * w, spt[1] * h, 16 + Math.random() * 10, 11 + Math.random() * 8, Math.random() * 3, 0, TAU);
       g.fill();
     }
+    g.globalAlpha = 1;
+    const shd = g.createLinearGradient(0, 0, 0, h);
+    shd.addColorStop(0, 'rgba(255,255,255,0.26)');
+    shd.addColorStop(0.36, 'rgba(255,255,255,0.08)');
+    shd.addColorStop(0.58, 'rgba(0,0,0,0.14)');
+    shd.addColorStop(0.84, 'rgba(0,0,0,0.40)');
+    shd.addColorStop(1, 'rgba(0,0,0,0.48)');
+    g.fillStyle = shd;
+    g.fillRect(0, 0, w, h);
     g.globalAlpha = 0.09;
     g.fillStyle = '#000';
     for (let i = 0; i < 5; i++) {
