@@ -104,3 +104,11 @@ No deletion. No secrets in repo.
 - Score arc this round: 7 -> 4 (probe) -> 7 (revert verified) -> 6 -> 7. Best verified live at 1486cbf.
 - Remaining named asks: gravel-water hard edge (4th time named; horizontal-floor probe queued, trade-off: loses the bottom-frame anchor), gravel blur/contrast, bubbles variance (contradicted within the same capture - capture noise).
 - Pages build verified "built" for all commits. Motion (tilt parallax, tap ripples, feeding) only judgeable by the user on a real phone.
+
+## Fri Dec 4 2026, ~09:05-09:20 IST (continue-recursively session)
+- v32 (caef10b, live): baked form shading into fishSkinTex (texture v-axis maps ring vertical: v=1 back, v=0 belly; overlay gradient back-lit/belly-shadowed after spots). 6/10: shading visible but too subtle; palettes/spots intact, nothing blown.
+- v32b (780926b, live): stronger stops (back white 0.40, upper 0.16, belly dark 0.55/0.62). 7/10 KEPT: larger fish now read lit-top/shadowed-belly; small fish still near-flat (screen-size limited). Colors clean, calico spot crisp.
+- v33 (1ab5889, live): ragged gravel-to-water edge - pebble density ramp (bottom-dense: y = 1 - pow(r,1.7)*0.62) + per-column destination-out soft erase (jittered fade line 0.44-0.64h, 24px soft edge). 7/10 KEPT: edge now reads ragged/streaky instead of a clean straight line; a distinct boundary still shows at a glance (softened, not gone). Bed stays solid and bottom-anchored.
+- Deploy note: glassfin-play master is force-synced from glassfin master each pass (push --force-with-lease pinned to the previous play sha). Parallel commit chains between the repos are expected (glassfin v31b=a23e853, play v31b=1486cbf).
+- Score arc: 7 -> 6 (v32) -> 7 (v32b) -> 7 (v33, edge improved). Best live 1ab5889.
+- Next levers: finish the gravel edge (wider ragged amplitude or scattered pebbles above the fade line), small-fish flatness (bake darker belly base into palettes instead of relying on the overlay), palette variety.
